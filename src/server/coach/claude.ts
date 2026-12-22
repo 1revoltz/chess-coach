@@ -19,7 +19,19 @@ export interface ClaudeReply {
   text: string;
   structured: unknown;
   sessionId: string | null;
+  /** Tokens of this call. Null when the CLI does not say. */
+  usage: { input: number; output: number } | null;
 }
+
+const tokens = z.number().int().nonnegative().default(0);
+const usageSchema = z
+  .object({
+    input_tokens: tokens, cache_creation_input_tokens: tokens, cache_read_input_tokens: tokens, output_tokens: tokens,
+  })
+  .transform((usage) => ({
+    input: usage.input_tokens + usage.cache_creation_input_tokens + usage.cache_read_input_tokens,
+    output: usage.output_tokens,
+  }));
 
 const resultSchema = z.object({
   type: z.literal("result"),
@@ -29,6 +41,8 @@ const resultSchema = z.object({
   errors: z.array(z.string()).optional(),
   session_id: z.string().optional(),
   structured_output: z.unknown().optional(),
+  // Only informative: an unexpected shape must not cost the player the answer.
+  usage: usageSchema.nullable().catch(null).default(null),
 });
 
 /** Claude Code with no tools, no MCP servers, no personal settings and no project files. */
@@ -100,11 +114,11 @@ export function parseReply(stdout: string): ClaudeReply {
   // With verbose output the CLI prints every message; the result is the last one.
   const parsed = resultSchema.safeParse(Array.isArray(raw) ? raw.at(-1) : raw);
   if (!parsed.success) throw new AppError("coach_failed", "Claude Code answered in an unexpected format.", 502);
-  const { is_error: isError, subtype, result, errors, session_id: sessionId, structured_output: structured } = parsed.data;
+  const { is_error: isError, subtype, result, errors, session_id: sessionId, structured_output: structured, usage } = parsed.data;
   if (isError || (subtype && subtype !== "success")) {
     throw explainFailure([result, ...(errors ?? []), result || errors?.length ? "" : subtype].filter(Boolean).join("\n"));
   }
-  return { text: result ?? "", structured, sessionId: sessionId ?? null };
+  return { text: result ?? "", structured, sessionId: sessionId ?? null, usage };
 }
 
 export function runClaude(

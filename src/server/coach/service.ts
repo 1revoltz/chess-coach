@@ -4,7 +4,9 @@ import { z } from "zod";
 import {
   COACH_LANGUAGES, DECISIVE_PHASES, type DecisivePhase, MAIN_ERRORS, type MainError, MOMENT_CATEGORIES, PUZZLE_THEMES,
 } from "../../shared/labels.js";
-import type { Analysis, CoachMessage, Lesson, Review, ReviewStatus } from "../../shared/types.js";
+import type {
+  Analysis, CoachMessage, Lesson, Review, ReviewStatus, UsageKind,
+} from "../../shared/types.js";
 import type { Config } from "../config.js";
 import { SAMPLE_USER, type Store, type StoredGame } from "../db.js";
 import { AppError } from "../errors.js";
@@ -116,7 +118,7 @@ export class Coach {
     return this.exclusive(game.id, async () => {
       const { parsed, analysis } = this.load(game);
       const { candidates, context } = this.context(game, parsed, analysis);
-      const reply = await this.ask({
+      const reply = await this.ask("lesson", game.id, {
         prompt: `Analyze the game below and write the lesson, following your rules. ${this.language()}\n\n${wrapData("game_data", context)}`,
         schema: lessonJsonSchema(candidates),
       });
@@ -144,7 +146,7 @@ export class Coach {
       let reply: ClaudeReply;
       try {
         if (!stored.sessionId) throw new AppError("session_lost", "", 409);
-        reply = await this.ask({ prompt, resume: stored.sessionId });
+        reply = await this.ask("question", game.id, { prompt, resume: stored.sessionId });
       } catch (error) {
         if (!(error instanceof AppError) || error.code !== "session_lost") throw error;
         // The session lives in Claude Code's own files; rebuild it when they are gone.
@@ -152,7 +154,7 @@ export class Coach {
           lesson: stored.lesson,
           conversation: this.store.messages(game.id).map(({ role, text }) => ({ role, text })),
         };
-        reply = await this.ask({
+        reply = await this.ask("question", game.id, {
           prompt: [
             wrapData("game_data", this.context(game, parsed, analysis).context),
             `You already gave this lesson and had this conversation:\n${wrapData("previous_conversation", history)}`,
@@ -197,7 +199,7 @@ export class Coach {
       const previous = this.store.reviews(username)[0] ?? null;
       const observations = buildObservations(reviewed, earlier);
       const model = this.store.settings().coachModel;
-      const reply = await this.ask({
+      const reply = await this.ask("review", null, {
         prompt:
           `Review the player's recent games, following the "Review" section of your rules. ${this.language()}\n\n` +
           wrapData("review_data", buildReviewContext(reviewed, observations, previous)),
@@ -266,7 +268,9 @@ export class Coach {
     return `Write in ${COACH_LANGUAGES[this.store.settings().coachLanguage]}.`;
   }
 
-  private ask(request: { prompt: string; schema?: object; resume?: string }): Promise<ClaudeReply> {
+  private async ask(
+    kind: UsageKind, gameId: string | null, request: { prompt: string; schema?: object; resume?: string },
+  ): Promise<ClaudeReply> {
     // Its own folder: no project files around, and `--resume` finds sessions by folder.
     const cwd = path.join(this.config.dataDir, "coach");
     mkdirSync(cwd, { recursive: true });
@@ -276,11 +280,16 @@ export class Coach {
     } catch {
       throw new AppError("rules_missing", "The file coach/rules.md with the coach's rules was not found.", 500);
     }
-    return runClaude(
+    const reply = await runClaude(
       this.config.resolveClaude(),
       { ...request, systemPrompt: `${rules.trim()}\n\n${GUARD}`, model: this.store.settings().coachModel },
       { cwd },
     );
+    // Recorded before the answer is checked: a rejected one also used the plan.
+    if (reply.usage && !this.config.simulatedCoach) {
+      this.store.addUsage({ createdAt: Date.now(), kind, gameId, ...reply.usage });
+    }
+    return reply;
   }
 
   private toLesson(reply: ClaudeReply, candidates: number[], parsed: ParsedGame, analysis: Analysis): Lesson {

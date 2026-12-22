@@ -16,7 +16,9 @@ import { buildLog, isoDate, logToCsv } from "./log.js";
 import { computePatterns } from "./patterns.js";
 import { parseGame } from "./pgn.js";
 import { AnalysisQueue } from "./queue.js";
+import { ratingSeries } from "./ratings.js";
 import { Trainer } from "./training.js";
+import { usageThisMonth } from "./usage.js";
 
 const SMALL_BODY = 64 * 1024;
 const BACKUP_BODY = 200 * 1024 * 1024;
@@ -186,6 +188,8 @@ export class App {
         return this.status();
       }],
       ["GET", /^\/api\/patterns$/, () => this.patterns()],
+      ["GET", /^\/api\/ratings$/, () => ratingSeries(this.store.games(this.store.activeUser()).map(({ game }) => game))],
+      ["GET", /^\/api\/usage$/, () => usageThisMonth(this.store)],
       ["GET", /^\/api\/reviews$/, () => this.coach.reviewStatus()],
       ["POST", /^\/api\/reviews$/, () => this.coach.createReview()],
       ["GET", /^\/api\/log$/, () => buildLog(this.store)],
@@ -257,6 +261,7 @@ export class App {
       guess: this.store.guess(id),
       lesson: lesson?.lesson ?? null,
       messages: this.store.messages(id),
+      usage: this.store.gameUsage(id),
       coachBusy: this.coach.isBusy(id),
     };
   }

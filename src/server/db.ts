@@ -4,6 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { Color } from "../shared/score.js";
 import type {
   Analysis, CoachMessage, GameResult, GameSummary, Guess, Lesson, Outcome, Review, Settings,
+  UsageKind, UsageTotal,
 } from "../shared/types.js";
 
 export interface StoredGame {
@@ -81,6 +82,11 @@ const MIGRATIONS = [
    ) STRICT;`,
   `CREATE TABLE guesses (
      game_id TEXT PRIMARY KEY REFERENCES games(id) ON DELETE CASCADE, data TEXT NOT NULL
+   ) STRICT;`,
+  // No reference to games: deleting a game does not give the tokens back.
+  `CREATE TABLE coach_usage (
+     id INTEGER PRIMARY KEY, created_at INTEGER NOT NULL, kind TEXT NOT NULL, game_id TEXT,
+     input INTEGER NOT NULL, output INTEGER NOT NULL
    ) STRICT;`,
 ];
 
@@ -343,6 +349,31 @@ export class Store {
       .prepare("INSERT INTO reviews (username, created_at, data) VALUES (?, ?, ?) ON CONFLICT DO NOTHING")
       .run(username, review.createdAt, JSON.stringify(review));
     return result.changes > 0;
+  }
+
+  // Coach usage
+
+  addUsage(entry: { createdAt: number; kind: UsageKind; gameId: string | null; input: number; output: number }) {
+    this.db
+      .prepare("INSERT INTO coach_usage (created_at, kind, game_id, input, output) VALUES (?, ?, ?, ?, ?)")
+      .run(entry.createdAt, entry.kind, entry.gameId, entry.input, entry.output);
+  }
+
+  usageSince(since: number): (UsageTotal & { kind: UsageKind })[] {
+    const rows = this.db
+      .prepare(
+        `SELECT kind, count(*) AS calls, sum(input) AS input, sum(output) AS output FROM coach_usage
+         WHERE created_at >= ? GROUP BY kind`,
+      )
+      .all(since) as unknown as (UsageTotal & { kind: UsageKind })[];
+    return rows.map((row) => ({ ...row }));
+  }
+
+  gameUsage(gameId: string): UsageTotal | null {
+    const row = this.db
+      .prepare("SELECT count(*) AS calls, sum(input) AS input, sum(output) AS output FROM coach_usage WHERE game_id = ?")
+      .get(gameId) as unknown as UsageTotal;
+    return row.calls > 0 ? { ...row } : null;
   }
 
   // Training

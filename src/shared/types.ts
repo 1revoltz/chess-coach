@@ -119,6 +119,8 @@ export interface GameDetail {
   guess: Guess | null;
   lesson: Lesson | null;
   messages: CoachMessage[];
+  /** What the coach used on this game. Null when nothing was recorded. */
+  usage: UsageTotal | null;
   coachBusy: boolean;
 }
 
@@ -188,6 +190,27 @@ export interface Patterns {
     phases: { phase: Phase; moves: number; acpl: number; blunders: number; mistakes: number }[];
     openings: PatternBucket[];
   } | null;
+}
+
+/** The player's rating after each game of one time class, oldest first. */
+export interface RatingSeries {
+  timeClass: string;
+  points: { gameId: string; endTime: number; opponent: string; outcome: Outcome; rating: number }[];
+}
+
+export type UsageKind = "lesson" | "question" | "review";
+
+/** Tokens sent to and received from Claude. */
+export interface UsageTotal {
+  calls: number;
+  input: number;
+  output: number;
+}
+
+export interface UsageMonth {
+  /** Start of the month, in milliseconds. */
+  since: number;
+  kinds: (UsageTotal & { kind: UsageKind })[];
 }
 
 export interface LogRow {

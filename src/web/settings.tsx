@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import { COACH_LANGUAGES } from "../shared/labels.js";
 import type { AppStatus } from "../shared/types.js";
 import { api, messageOf } from "./api.js";
+import { UsageCard } from "./usage.js";
 
 function BackupCard({ refresh }: { refresh: () => Promise<void> }) {
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
@@ -133,6 +134,7 @@ export function SettingsPage({ status, refresh }: { status: AppStatus; refresh: 
         </p>
         <p class="muted small">For safety, program paths can only be changed in the .env file, not on this page.</p>
       </div>
+      <UsageCard />
       <BackupCard refresh={refresh} />
     </section>
   );
