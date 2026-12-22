@@ -36,3 +36,24 @@ Choices made while building without someone to ask. Newest stage last.
 - Time per move is not computed for daily games.
 - Without Stockfish the app says so and does not analyze. A fake engine exists only for the tests:
   invented evaluations would be worse than none.
+
+## Stage 3: coach
+
+- The CLI runs as `claude -p` with `--tools ""`, `--strict-mcp-config`, `--safe-mode` and
+  `--setting-sources ""`: no tools, no MCP servers, no personal settings or CLAUDE.md. `ANTHROPIC_*` and
+  `CLAUDE_CODE_USE_*` variables are removed from its environment, so it can only use the plan login.
+- These flags were checked against the real CLI (2.1.354) talking to a fake local API. No real model
+  was called.
+- **The PGN is never sent.** The coach gets facts computed from the parsed moves: positions as piece
+  lists, evaluations from the player's side, engine lines described in words. Player names and PGN
+  comments are left out, which removes the prompt-injection path instead of only warning about it.
+- The server picks up to 6 candidate moments (my mistakes and blunders, worst first) and the schema only
+  accepts those. Moves shown in the interface come from Stockfish, not from the coach's text.
+- Text from the coach is scanned for moves that are neither in the game nor in an engine line. They are
+  shown as a warning instead of being retried, because a retry would spend plan usage without asking.
+- History is only sent with 5 or more analyzed games, so the coach cannot see a "pattern" before that.
+- `--resume` needs the session stored by Claude Code on the same machine. If it is gone, the question
+  is sent again with the full context.
+- Asking for a new lesson replaces the old one and its conversation, after a confirmation.
+- On Windows an npm install only has a `claude.cmd` shim, which Node cannot start without a shell. The
+  app reads the package behind it and starts the real program.

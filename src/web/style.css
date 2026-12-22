@@ -137,3 +137,13 @@ table { border-collapse: collapse; }
   .review, .columns { grid-template-columns: minmax(0, 1fr); }
   main { padding: .75rem; }
 }
+
+.coach { margin-top: 1.25rem; }
+.coach .lesson, .coach form { max-width: 75ch; }
+.coach .summary { font-size: 1.15rem; font-weight: 600; margin: .25rem 0 .75rem; }
+.coach ol { padding-left: 1.3rem; display: grid; gap: 1rem; }
+.coach li p { margin: .3rem 0; }
+.check, .takeaway { border-left: 3px solid var(--blue); padding-left: .7rem; }
+.chat { display: grid; gap: .75rem; margin: 1rem 0; }
+.message p { margin: .1rem 0; white-space: pre-wrap; }
+.message.user { border-left: 3px solid var(--axis); padding-left: .7rem; }

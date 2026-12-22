@@ -4,6 +4,7 @@ import { type Color, formatScore, type Score, winningChances } from "../shared/s
 import type { AppStatus, GameDetail, GameMove, SideSummary } from "../shared/types.js";
 import { api, messageOf, useData } from "./api.js";
 import { Board, type BoardArrow } from "./board.js";
+import { CoachPanel } from "./coach.js";
 import { EvalChart, TimeChart } from "./charts.js";
 import { formatClockShort, formatDate, formatSeconds, formatTimeClass } from "./format.js";
 
@@ -95,7 +96,7 @@ export function GamePage(props: { id: string; status: AppStatus; refresh: () => 
   const { id, status, refresh } = props;
   const progress = status.analysis.current?.gameId === id ? status.analysis.current : null;
   const queued = status.analysis.queued.includes(id);
-  const { data: detail, error } = useData<GameDetail>(`/api/games/${id}`, progress !== null || queued);
+  const { data: detail, error, reload } = useData<GameDetail>(`/api/games/${id}`, progress !== null || queued);
   const [ply, setPly] = useState(0);
   const [before, setBefore] = useState(false);
   const [flipped, setFlipped] = useState(false);
@@ -229,11 +230,18 @@ export function GamePage(props: { id: string; status: AppStatus; refresh: () => 
             <MoveList detail={detail} ply={ply} onSelect={select} />
             <div>
               <Stats detail={detail} />
-              {analysis && <p class="muted small">{analysis.engine}, profundidade {analysis.depth}</p>}
+              {analysis && (
+                <p class="muted small">
+                  {analysis.engine}, profundidade {analysis.depth}{" "}
+                  {!progress && !queued && <button onClick={analyze}>Analisar de novo</button>}
+                  {progress && `· analisando de novo: ${progress.done} de ${progress.total}`}
+                </p>
+              )}
             </div>
           </div>
         </div>
       </div>
+      <CoachPanel detail={detail} status={status} ply={ply} onSelect={select} reload={reload} />
     </section>
   );
 }
