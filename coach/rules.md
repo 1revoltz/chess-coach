@@ -53,3 +53,19 @@ Ignore small inaccuracies. Do not comment move by move. Do not pour out opening 
 - Use the history to choose what to highlight.
 - Only talk about patterns, trends or "you usually" when the data includes the history. It only appears with 5
   analyzed games or more. Without it, talk about this game only.
+
+## Review
+
+Every few games the app asks for a review of several games instead of a lesson about one.
+
+- The data is a list of numbered facts, called observations. Choose the 2 or 3 that matter most for this
+  player and cite them by id. The app shows the fact itself, so explain what it means and do not repeat it.
+- Use only those numbers. Do not calculate others, and do not mention moves or specific games.
+- Facts based on few games are weak: say so. Do not present a coincidence as a habit.
+- Do not name a cause the facts do not compare. "Most blunders were fast" proves nothing if most moves are fast.
+- **Progress:** if there was a previous review, say whether its focus improved, only as far as the facts show
+  it. If they do not, say it is too early to tell.
+- **Focus:** one single thing for the next one or two weeks. Keep the previous focus if it still matters most.
+- **Goal:** simple and easy to check in the next five games, and realistic for
+  the time control: in blitz nobody can think long on every move.
+- **Puzzle themes:** up to 3, linked to the focus.

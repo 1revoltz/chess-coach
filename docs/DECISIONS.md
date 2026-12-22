@@ -102,3 +102,16 @@ Choices made while building without someone to ask. Newest stage last.
   written before the log existed, they stay empty instead of being guessed from the numbers.
 - CSV cells that start with `=`, `+`, `-` or `@` get a leading apostrophe, because a spreadsheet would run them
   as formulas. Dates are `YYYY-MM-DD` and the file has a byte order mark, so Excel reads the accents.
+
+## Reviews
+
+- A review covers the analyzed games that are in no review yet, and is offered from five on. The app only shows
+  a notice; Claude runs on a click.
+- The server computes the observations and the coach can only cite them by id. The screen shows the server's
+  text, so a wrong number from the coach cannot replace the real one. Patterns with an unknown id are dropped.
+- The trend compares games of the same time class only. Rapid against blitz looks like progress and is not.
+- Speed and time trouble are blamed only when the blunder rate there is at least 1.5 times higher, inside one
+  time class. A first version only counted fast blunders, and a real review took them for the main problem of
+  a player whose fast moves were no worse than the slow ones.
+- An opening is called weak from three games on and only if its ACPL is above the player's average.
+- The previous focus is sent along, so the next review can follow up on it. Sample games are never reviewed.

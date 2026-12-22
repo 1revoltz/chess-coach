@@ -40,6 +40,14 @@ const lesson = z.object({
 const message = z.object({
   role: z.enum(["user", "coach"]), text: z.string(), createdAt: z.number(), unverifiedMoves: z.array(z.string()),
 });
+const review = z.object({
+  createdAt: z.number().int(), model: z.string(), simulated: z.boolean(), gameIds: z.array(z.string()),
+  patterns: z.array(z.object({
+    observation: z.string(), fact: z.string(), explanation: z.string(), advice: z.string(),
+  })),
+  progress: z.string().nullable(), focus: z.string(), goal: z.string(), puzzleThemes: z.array(z.string()),
+  unverifiedMoves: z.array(z.string()),
+});
 const game = z.object({
   id: z.string().regex(/^[\w-]{1,64}$/),
   username: z.string().regex(/^[a-z0-9_-]{2,50}$/),
@@ -55,6 +63,8 @@ const backup = z.object({
   version: z.literal(VERSION),
   exportedAt: z.number(),
   username: z.string(),
+  // Missing in backups made before reviews existed.
+  reviews: z.array(review).default([]),
   games: z.array(z.object({
     game,
     analysis: analysis.nullable(),
@@ -77,6 +87,7 @@ export function exportBackup(store: Store): z.input<typeof backup> {
     version: VERSION,
     exportedAt: Date.now(),
     username,
+    reviews: store.reviews(username),
     games: store.games(username).map((entry) => {
       const { source: _source, ...rest } = entry.game;
       return {
@@ -109,11 +120,13 @@ function assertConsistent(entry: Backup["games"][number]) {
  * Merges a backup: adds what is missing and never replaces an analysis, a lesson or training progress that
  * already exists. All or nothing.
  */
-export function importBackup(store: Store, input: unknown): { games: number; analyses: number; lessons: number } {
+export function importBackup(store: Store, input: unknown): {
+  games: number; analyses: number; lessons: number; reviews: number;
+} {
   const parsed = backup.safeParse(input);
   if (!parsed.success) throw new AppError("bad_backup", "This file is not a valid Chess Coach backup.", 400);
   parsed.data.games.forEach(assertConsistent);
-  const counts = { games: 0, analyses: 0, lessons: 0 };
+  const counts = { games: 0, analyses: 0, lessons: 0, reviews: 0 };
   store.transaction(() => {
     const trained = new Set(store.trainingRows().map((row) => `${row.gameId}/${row.ply}`));
     for (const entry of parsed.data.games) {
@@ -131,6 +144,10 @@ export function importBackup(store: Store, input: unknown): { games: number; ana
       for (const row of entry.training) {
         if (!trained.has(`${id}/${row.ply}`)) store.saveTraining({ gameId: id, ...row });
       }
+    }
+    const owner = parsed.data.username.toLowerCase();
+    for (const entry of parsed.data.reviews) {
+      if (owner && store.addReview(owner, entry)) counts.reviews++;
     }
     if (!store.settings().username && parsed.data.username) store.saveSettings({ username: parsed.data.username });
     if (counts.games > 0 && store.activeUser() !== SAMPLE_USER) store.deleteSamples();

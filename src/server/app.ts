@@ -181,6 +181,8 @@ export class App {
         return this.status();
       }],
       ["GET", /^\/api\/patterns$/, () => this.patterns()],
+      ["GET", /^\/api\/reviews$/, () => this.coach.reviewStatus()],
+      ["POST", /^\/api\/reviews$/, () => this.coach.createReview()],
       ["GET", /^\/api\/log$/, () => buildLog(this.store)],
       ["GET", /^\/api\/log\.csv$/, () => new Download(
         `chess-coach-log-${isoDate(Date.now() / 1000)}.csv`, "text/csv; charset=utf-8", logToCsv(buildLog(this.store)),

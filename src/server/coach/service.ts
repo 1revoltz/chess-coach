@@ -4,7 +4,7 @@ import { z } from "zod";
 import {
   COACH_LANGUAGES, DECISIVE_PHASES, type DecisivePhase, MAIN_ERRORS, type MainError, MOMENT_CATEGORIES, PUZZLE_THEMES,
 } from "../../shared/labels.js";
-import type { Analysis, CoachMessage, Lesson } from "../../shared/types.js";
+import type { Analysis, CoachMessage, Lesson, Review, ReviewStatus } from "../../shared/types.js";
 import type { Config } from "../config.js";
 import { SAMPLE_USER, type Store, type StoredGame } from "../db.js";
 import { AppError } from "../errors.js";
@@ -12,11 +12,16 @@ import { computePatterns } from "../patterns.js";
 import { type ParsedGame, parseGame } from "../pgn.js";
 import { type ClaudeReply, runClaude } from "./claude.js";
 import { buildContext, momentFacts } from "./facts.js";
+import {
+  buildObservations, buildReviewContext, parseReview, REVIEW_EVERY, type ReviewedGame, reviewJsonSchema,
+} from "./review.js";
 import { findUnverifiedMoves } from "./san.js";
 
 const MAX_MOMENTS = 3;
 /** The coach's answer when the player made no relevant error; stored as null. */
 const NO_ERROR = "none";
+/** Not a possible game id, so it can share the set of busy games. */
+const REVIEW = ":review";
 
 /** Fixed rules that hold no matter what the editable file says. */
 const GUARD = `# Fixed rules of the app
@@ -83,6 +88,16 @@ export function lessonJsonSchema(candidates: number[]) {
 /** JSON inside a tag; `<` is escaped so no value can close the tag. */
 export const wrapData = (tag: string, data: unknown) =>
   `<${tag}>\n${JSON.stringify(data).replaceAll("<", "\\u003c")}\n</${tag}>`;
+
+/** The structured output, or the text itself when it is the JSON. */
+function structuredReply(reply: ClaudeReply): unknown {
+  if (reply.structured !== undefined && reply.structured !== null) return reply.structured;
+  try {
+    return JSON.parse(reply.text);
+  } catch {
+    return null;
+  }
+}
 
 export class Coach {
   private readonly busy = new Set<string>();
@@ -161,8 +176,67 @@ export class Coach {
     });
   }
 
+  reviewStatus(): ReviewStatus {
+    const username = this.store.activeUser();
+    return {
+      pending: this.unreviewed(username).reviewed.length,
+      needed: REVIEW_EVERY,
+      busy: this.busy.has(REVIEW),
+      reviews: this.store.reviews(username),
+    };
+  }
+
+  /** Reviews every analyzed game that is in no review yet. */
+  createReview(): Promise<Review> {
+    return this.exclusive(REVIEW, async () => {
+      const username = this.store.activeUser();
+      const { reviewed, earlier } = this.unreviewed(username);
+      if (reviewed.length < REVIEW_EVERY) {
+        throw new AppError("too_few_games", `A review needs ${REVIEW_EVERY} new analyzed games.`, 409);
+      }
+      const previous = this.store.reviews(username)[0] ?? null;
+      const observations = buildObservations(reviewed, earlier);
+      const model = this.store.settings().coachModel;
+      const reply = await this.ask({
+        prompt:
+          `Review the player's recent games, following the "Review" section of your rules. ${this.language()}\n\n` +
+          wrapData("review_data", buildReviewContext(reviewed, observations, previous)),
+        schema: reviewJsonSchema(observations),
+      });
+      const parsed = parseReview(structuredReply(reply), observations, previous !== null);
+      if (!parsed) throw new AppError("bad_reply", "The coach did not answer in the agreed format. Try again.", 502);
+      const texts = [
+        parsed.progress ?? "", parsed.focus, parsed.goal,
+        ...parsed.patterns.flatMap(({ explanation, advice }) => [explanation, advice]),
+      ];
+      const review: Review = {
+        ...parsed,
+        createdAt: Date.now(),
+        model,
+        simulated: this.config.simulatedCoach,
+        gameIds: reviewed.map(({ game }) => game.id),
+        unverifiedMoves: findUnverifiedMoves(texts.join("\n"), [], { evals: [] }),
+      };
+      this.store.addReview(username, review);
+      return review;
+    });
+  }
+
+  /** Splits the analyzed games, newest first. Sample games are never reviewed: they are nobody's history. */
+  private unreviewed(username: string): { reviewed: ReviewedGame[]; earlier: ReviewedGame[] } {
+    if (username === SAMPLE_USER) return { reviewed: [], earlier: [] };
+    const done = new Set(this.store.reviews(username).flatMap((review) => review.gameIds));
+    const games = this.store.games(username).flatMap(({ game, analysis, hasLesson }): ReviewedGame[] =>
+      analysis ? [{ game, analysis, lesson: hasLesson ? (this.store.lesson(game.id)?.lesson ?? null) : null }] : [],
+    );
+    return {
+      reviewed: games.filter(({ game }) => !done.has(game.id)),
+      earlier: games.filter(({ game }) => done.has(game.id)),
+    };
+  }
+
   private async exclusive<T>(gameId: string, work: () => Promise<T>): Promise<T> {
-    if (this.busy.has(gameId)) throw new AppError("busy", "The coach is already answering about this game.", 409);
+    if (this.busy.has(gameId)) throw new AppError("busy", "The coach is already answering. Wait for it to finish.", 409);
     this.busy.add(gameId);
     try {
       return await work();
@@ -209,15 +283,7 @@ export class Coach {
   }
 
   private toLesson(reply: ClaudeReply, candidates: number[], parsed: ParsedGame, analysis: Analysis): Lesson {
-    let raw = reply.structured;
-    if (raw === undefined || raw === null) {
-      try {
-        raw = JSON.parse(reply.text);
-      } catch {
-        raw = null;
-      }
-    }
-    const result = lessonSchema.safeParse(raw);
+    const result = lessonSchema.safeParse(structuredReply(reply));
     if (!result.success) {
       throw new AppError("bad_reply", "The coach did not answer in the agreed format. Try again.", 502);
     }

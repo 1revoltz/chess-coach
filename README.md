@@ -17,6 +17,8 @@ mistakes with an AI coach powered by Claude Code. The coach can write in English
   coach. Exports to CSV.
 - **Training** with the positions of your own mistakes, repeated over the following days.
 - **Patterns:** ACPL, blunders, game phases and openings, from five analyzed games on.
+- **Review** every five new analyzed games: the app says when one is due, and with a click the coach explains two
+  or three patterns, a focus for the next weeks and a goal.
 - **Backup** to JSON and back.
 
 ## What you need

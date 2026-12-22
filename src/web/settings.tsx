@@ -28,10 +28,10 @@ function BackupCard({ refresh }: { refresh: () => Promise<void> }) {
       } catch {
         throw new Error("This file is not valid JSON.");
       }
-      const added = await api<{ games: number; analyses: number; lessons: number }>("POST", "/api/backup", content);
+      const added = await api<{ games: number; analyses: number; lessons: number; reviews: number }>("POST", "/api/backup", content);
       await refresh();
       setMessage({
-        text: `Imported: ${added.games} new games, ${added.analyses} analyses and ${added.lessons} lessons.`,
+        text: `Imported: ${added.games} new games, ${added.analyses} analyses, ${added.lessons} lessons and ${added.reviews} reviews.`,
         error: false,
       });
     } catch (failure) {
@@ -43,7 +43,7 @@ function BackupCard({ refresh }: { refresh: () => Promise<void> }) {
   return (
     <div class="card">
       <h2>Backup</h2>
-      <p>A JSON file with games, analyses, lessons and training. Importing only adds: nothing of yours is replaced.</p>
+      <p>A JSON file with games, analyses, lessons, reviews and training. Importing only adds: nothing of yours is replaced.</p>
       <div class="controls">
         <button onClick={() => void save()}>Export JSON</button>
         <label>

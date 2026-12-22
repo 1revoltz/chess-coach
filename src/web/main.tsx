@@ -76,7 +76,7 @@ function Root() {
           : page === "game" && id ? <GamePage key={id} id={id} status={status} refresh={refresh} />
           : page === "training" ? <TrainingPage />
           : page === "log" ? <LogPage />
-          : page === "patterns" ? <PatternsPage />
+          : page === "patterns" ? <PatternsPage status={status} />
           : page === "settings" ? <SettingsPage status={status} refresh={refresh} />
           : <GamesPage status={status} refresh={refresh} />}
       </main>
