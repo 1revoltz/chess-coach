@@ -12,7 +12,7 @@ const normalize = (san: string) => san.replace(/[+#]/g, "").replace(/[DTC]/g, (l
  * Moves written in `text` that are neither in the game nor in any engine line. The coach is told not to
  * invent moves; this is what checks it.
  */
-export function findUnverifiedMoves(text: string, moves: GameMove[], analysis: Analysis): string[] {
+export function findUnverifiedMoves(text: string, moves: GameMove[], analysis: Pick<Analysis, "evals">): string[] {
   const known = new Set(
     [...moves.map((move) => move.san), ...analysis.evals.flatMap((entry) => entry.line)].map(normalize),
   );

@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { Color } from "../shared/score.js";
-import type { Analysis, CoachMessage, GameResult, GameSummary, Lesson, Outcome, Settings } from "../shared/types.js";
+import type { Analysis, CoachMessage, GameResult, GameSummary, Lesson, Outcome, Review, Settings } from "../shared/types.js";
 
 export interface StoredGame {
   id: string;
@@ -72,6 +72,10 @@ const MIGRATIONS = [
    CREATE TABLE training (
      game_id TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE, ply INTEGER NOT NULL,
      box INTEGER NOT NULL, due_at INTEGER NOT NULL, PRIMARY KEY (game_id, ply)
+   ) STRICT;`,
+  `CREATE TABLE reviews (
+     username TEXT NOT NULL, created_at INTEGER NOT NULL, data TEXT NOT NULL,
+     PRIMARY KEY (username, created_at)
    ) STRICT;`,
 ];
 
@@ -300,6 +304,24 @@ export class Store {
 
   addMessage(gameId: string, message: CoachMessage) {
     this.db.prepare("INSERT INTO messages (game_id, data) VALUES (?, ?)").run(gameId, JSON.stringify(message));
+  }
+
+  // Reviews
+
+  /** Newest first. */
+  reviews(username: string): Review[] {
+    const rows = this.db
+      .prepare("SELECT data FROM reviews WHERE username = ? ORDER BY created_at DESC")
+      .all(username) as { data: string }[];
+    return rows.map((row) => JSON.parse(row.data) as Review);
+  }
+
+  /** Returns false when that review is already saved. */
+  addReview(username: string, review: Review): boolean {
+    const result = this.db
+      .prepare("INSERT INTO reviews (username, created_at, data) VALUES (?, ?, ?) ON CONFLICT DO NOTHING")
+      .run(username, review.createdAt, JSON.stringify(review));
+    return result.changes > 0;
   }
 
   // Training

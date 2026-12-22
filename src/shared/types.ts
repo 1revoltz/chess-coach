@@ -206,6 +206,31 @@ export interface GameLog {
   rows: LogRow[];
 }
 
+export interface Review {
+  createdAt: number;
+  model: string;
+  simulated: boolean;
+  /** Games this review covers. The next one is about games that are in no review yet. */
+  gameIds: string[];
+  /** `fact` is computed by the server; the coach writes the rest. */
+  patterns: { observation: string; fact: string; explanation: string; advice: string }[];
+  progress: string | null;
+  focus: string;
+  goal: string;
+  puzzleThemes: string[];
+  /** Any move the coach mentioned: reviews have no moves to check against. */
+  unverifiedMoves: string[];
+}
+
+export interface ReviewStatus {
+  /** Analyzed games that are in no review. */
+  pending: number;
+  needed: number;
+  busy: boolean;
+  /** Newest first. */
+  reviews: Review[];
+}
+
 export interface TrainingPosition {
   gameId: string;
   ply: number;

@@ -136,11 +136,11 @@ describe("backup", () => {
 
     const other = new Store(":memory:");
     try {
-      expect(importBackup(other, JSON.parse(json))).toEqual({ games: 1, analyses: 1, lessons: 1 });
+      expect(importBackup(other, JSON.parse(json))).toEqual({ games: 1, analyses: 1, lessons: 1, reviews: 0 });
       expect(other.settings().username).toBe("me_player");
       expect(other.messages("game")).toHaveLength(1);
       expect(other.trainingRows()).toEqual(store.trainingRows());
-      expect(importBackup(other, JSON.parse(json))).toEqual({ games: 0, analyses: 0, lessons: 0 });
+      expect(importBackup(other, JSON.parse(json))).toEqual({ games: 0, analyses: 0, lessons: 0, reviews: 0 });
       expect(other.messages("game")).toHaveLength(1);
     } finally {
       other.close();

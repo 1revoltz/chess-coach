@@ -1,6 +1,7 @@
+import { Reviews } from "./reviews.js";
 import { useState } from "preact/hooks";
 import { OUTCOME_LABEL, PHASE_LABEL } from "../shared/labels.js";
-import type { PatternPoint, Patterns } from "../shared/types.js";
+import type { AppStatus, PatternPoint, Patterns } from "../shared/types.js";
 import { useData } from "./api.js";
 import { Tooltip } from "./charts.js";
 import { formatNumber, formatShortDate, plural } from "./format.js";
@@ -73,7 +74,7 @@ function GameChart(props: { title: string; points: PatternPoint[]; pick: (point:
   );
 }
 
-export function PatternsPage() {
+export function PatternsPage({ status }: { status: AppStatus }) {
   const { data: patterns, error } = useData<Patterns>("/api/patterns");
   if (error) return <p class="notice error">{error}</p>;
   if (!patterns) return <p class="muted">Loading…</p>;
@@ -111,6 +112,7 @@ export function PatternsPage() {
         <GameChart title="ACPL per game (lower is better)" points={data.recent} pick={(point) => point.acpl} />
         <GameChart title="Blunders per game" points={data.recent} pick={(point) => point.blunders} bars />
       </div>
+      <Reviews status={status} />
       <h2>By game phase</h2>
       <div class="table-scroll">
         <table class="games plain">

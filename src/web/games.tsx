@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import { OUTCOME_LABEL } from "../shared/labels.js";
 import type { AppStatus, GameSummary, Outcome } from "../shared/types.js";
 import { api, messageOf, useData } from "./api.js";
+import { Reviews } from "./reviews.js";
 import { formatDate, formatTimeClass, plural } from "./format.js";
 
 function Welcome({ refresh }: { refresh: () => Promise<void> }) {
@@ -73,6 +74,7 @@ export function GamesPage({ status, refresh }: { status: AppStatus; refresh: () 
         )}
       </div>
       {actionError && <p class="notice error" role="alert">{actionError}</p>}
+      <Reviews status={status} brief />
       <div class="filters">
         <label>
           Result{" "}

@@ -43,6 +43,23 @@ if (mode === "lost" && option("--resume")) {
 const schema = option("--json-schema");
 if (!schema) {
   print({ result: "[Simulated answer] Before you move, look at what your opponent's last move attacks." });
+} else if (prompt.includes("<review_data>")) {
+  const { observations, previous_review: previous } = JSON.parse(prompt.match(/<review_data>\n(.*)\n<\/review_data>/)[1]);
+  const cited = observations.slice(0, 3).map(({ id }) => id);
+  if (mode === "invented") cited.splice(0, cited.length, "made_up", cited[0], cited[0]);
+  if (mode === "all_invented") cited.splice(0, cited.length, "made_up");
+  const review = {
+    patterns: cited.map((observation) => ({
+      observation,
+      explanation: `[Simulated] What ${observation} means.${mode === "invented" ? " Try Nf5." : ""}`,
+      advice: "[Simulated] Check every capture before you move.",
+    })),
+    progress: previous ? `[Simulated] The last focus was: ${previous.focus}` : "[Simulated] Nothing to compare with.",
+    focus: "[Simulated] Look for undefended pieces before every move.",
+    goal: "[Simulated] At most two blunders per game in the next five games.",
+    puzzle_themes: ["hangingPiece", "fork"],
+  };
+  print({ result: "", structured_output: review });
 } else {
   const data = JSON.parse(prompt.match(/<game_data>\n(.*)\n<\/game_data>/)[1]);
   const invented = mode === "invented";

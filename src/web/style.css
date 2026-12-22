@@ -169,3 +169,9 @@ main:has(.log) { max-width: 1800px; }
 .log th, .log td { padding: .4rem .4rem; vertical-align: top; }
 .log th { vertical-align: bottom; }
 .log .wide { min-width: 15rem; width: 40%; }
+.review-text { max-width: 75ch; }
+.review-text ol { padding-left: 1.3rem; display: grid; gap: 1rem; }
+.review-text li p { margin: .3rem 0; }
+.focus { margin-bottom: .75rem; }
+details { border-top: 1px solid var(--grid); padding: .5rem 0; }
+summary { cursor: pointer; }
