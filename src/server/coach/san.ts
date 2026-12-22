@@ -1,8 +1,9 @@
 import type { Analysis, GameMove } from "../../shared/types.js";
 
-// Bare squares ("e4") are skipped unless numbered: "o peão em e4" is a place, not a move.
+// Bare squares ("e4") are skipped unless numbered: "the pawn on e4" is a place, not a move.
 const MOVE =
   /(?<![\w-])(?:O-O-O|O-O|[KQRBNDTC][a-h]?[1-8]?x?[a-h][1-8]|[a-h]x[a-h][1-8](?:=[QRBNDTC])?|[a-h][18]=[QRBNDTC]|(?<=\d\.\s?)[a-h][1-8])(?![\w])/g;
+// The coach may write in Portuguese: dama, torre, cavalo.
 const PORTUGUESE: Record<string, string> = { D: "Q", T: "R", C: "N" };
 
 const normalize = (san: string) => san.replace(/[+#]/g, "").replace(/[DTC]/g, (letter) => PORTUGUESE[letter] ?? letter);

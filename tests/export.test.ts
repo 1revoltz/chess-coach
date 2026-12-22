@@ -34,16 +34,16 @@ const pgn = annotatedPgn(game, parsed, analysis);
 
 describe("annotated PGN", () => {
   it("writes evaluations from White's point of view, clocks and best lines", () => {
-    expect(pgn).toContain("1. f3?! { [%eval -0.70] [%clk 0:09:58] Imprecisão. Melhor era e4. } (1. e4 e5 2. Nf3)");
+    expect(pgn).toContain("1. f3?! { [%eval -0.70] [%clk 0:09:58] Inaccuracy. Best was e4. } (1. e4 e5 2. Nf3)");
     expect(pgn).toContain("1... e5 { [%eval -0.80] [%clk 0:09:55.5] }");
-    expect(pgn).toContain("2. g4?? { [%eval #-1] [%clk 0:09:57] Capivarada. Melhor era Nh3. } (2. Nh3 d5)");
+    expect(pgn).toContain("2. g4?? { [%eval #-1] [%clk 0:09:57] Blunder. Best was Nh3. } (2. Nh3 d5)");
     expect(pgn).toContain("2... Qh4# { [%clk 0:09:50] } 0-1");
   });
 
   it("starts with a summary", () => {
-    expect(pgn).toContain("Joguei de brancas. Derrota (0-1).");
-    expect(pgn).toContain("Eu: ACPL 510, 1 capivarada, 0 erros, 1 imprecisão");
-    expect(pgn).toContain("Capivarada 2.g4 (-0.80 para -M1, melhor Nh3, 1 s)");
+    expect(pgn).toContain("I played White. Loss (0-1).");
+    expect(pgn).toContain("Me: ACPL 510, 1 blunder, 0 mistakes, 1 inaccuracy");
+    expect(pgn).toContain("Blunder 2.g4 (-0.80 to -M1, best Nh3, 1 s)");
   });
 
   it("is still a valid PGN", () => {

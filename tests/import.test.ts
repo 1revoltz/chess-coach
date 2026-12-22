@@ -60,7 +60,7 @@ describe("importer", () => {
     const offline = setup(() => new Error("offline"));
     await offline.importer.run();
     expect(offline.importer.status.error).toContain("Chess.com");
-    expect(offline.importer.status.message).toContain("exemplo");
+    expect(offline.importer.status.message).toContain("Sample games");
     expect(store.activeUser()).toBe(SAMPLE_USER);
     expect(store.countGames(SAMPLE_USER)).toBeGreaterThanOrEqual(5);
 
@@ -79,7 +79,7 @@ describe("importer", () => {
   it("reports an unknown player without loading samples", async () => {
     const { importer } = setup(() => ({ status: 404 }));
     await importer.run();
-    expect(importer.status.error).toContain("não encontrado");
+    expect(importer.status.error).toContain("not found");
     expect(store.countGames(SAMPLE_USER)).toBe(0);
   });
 

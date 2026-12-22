@@ -18,7 +18,7 @@ function EvalBar({ score, orientation }: { score: Score; orientation: Color }) {
 }
 
 function CopyButton({ gameId }: { gameId: string }) {
-  const [state, setState] = useState<{ label: string; fallback: string | null }>({ label: "Copiar para o coach", fallback: null });
+  const [state, setState] = useState<{ label: string; fallback: string | null }>({ label: "Copy for the coach", fallback: null });
   const copy = async () => {
     let pgn: string;
     try {
@@ -29,21 +29,21 @@ function CopyButton({ gameId }: { gameId: string }) {
     }
     try {
       await navigator.clipboard.writeText(pgn);
-      setState({ label: "Copiado ✓", fallback: null });
-      window.setTimeout(() => setState({ label: "Copiar para o coach", fallback: null }), 2500);
+      setState({ label: "Copied ✓", fallback: null });
+      window.setTimeout(() => setState({ label: "Copy for the coach", fallback: null }), 2500);
     } catch {
       // The browser may block the clipboard; show the text so it can be copied by hand.
-      setState({ label: "Copiar para o coach", fallback: pgn });
+      setState({ label: "Copy for the coach", fallback: pgn });
     }
   };
   return (
     <>
-      <button onClick={() => void copy()} title="Copia o PGN com avaliações, relógio, melhores lances e resumo">
+      <button onClick={() => void copy()} title="Copies the PGN with evaluations, clock, best moves and a summary">
         {state.label}
       </button>
       {state.fallback && (
         <label class="copy-fallback">
-          O navegador bloqueou a cópia. Selecione tudo e copie:
+          The browser blocked copying. Select everything and copy it:
           <textarea rows={6} readOnly value={state.fallback} onFocus={(event) => event.currentTarget.select()} />
         </label>
       )}
@@ -113,14 +113,14 @@ function Stats({ detail }: { detail: GameDetail }) {
   );
   return (
     <table class="stats">
-      <thead><tr><td /><th>Você</th><th>Adversário</th></tr></thead>
+      <thead><tr><td /><th>You</th><th>Opponent</th></tr></thead>
       <tbody>
-        {row("ACPL (menor é melhor)", (value) => value.summary?.acpl)}
-        {row("Capivaradas ??", (value) => value.summary?.blunders)}
-        {row("Erros ?", (value) => value.summary?.mistakes)}
-        {row("Imprecisões ?!", (value) => value.summary?.inaccuracies)}
-        {row("Tempo médio por lance", (value) => (value.timed ? formatSeconds(value.average) : undefined))}
-        {row("Relógio no fim", (value) => (value.left === null ? undefined : formatClockShort(value.left)))}
+        {row("ACPL (lower is better)", (value) => value.summary?.acpl)}
+        {row("Blunders ??", (value) => value.summary?.blunders)}
+        {row("Mistakes ?", (value) => value.summary?.mistakes)}
+        {row("Inaccuracies ?!", (value) => value.summary?.inaccuracies)}
+        {row("Average time per move", (value) => (value.timed ? formatSeconds(value.average) : undefined))}
+        {row("Clock at the end", (value) => (value.left === null ? undefined : formatClockShort(value.left)))}
       </tbody>
     </table>
   );
@@ -195,13 +195,13 @@ export function GamePage(props: { id: string; status: AppStatus; refresh: () => 
   return (
     <section class="game">
       <div class="toolbar">
-        <a href="#/">← Partidas</a>
+        <a href="#/">← Games</a>
         <h1>{game.white} × {game.black}</h1>
         <span class={`badge ${game.outcome}`}>{OUTCOME_LABEL[game.outcome]}</span>
         <span class="muted">
           {[formatDate(game.endTime), formatTimeClass(game.timeClass), game.opening].filter(Boolean).join(" · ")}
         </span>
-        {game.url && <a href={game.url} target="_blank" rel="noreferrer">Ver no Chess.com</a>}
+        {game.url && <a href={game.url} target="_blank" rel="noreferrer">View on Chess.com</a>}
         {analysis && <CopyButton gameId={id} />}
       </div>
       <div class="review">
@@ -216,29 +216,29 @@ export function GamePage(props: { id: string; status: AppStatus; refresh: () => 
             />
           </div>
           <div class="controls">
-            <button onClick={() => select(0)} aria-label="Início">⏮</button>
-            <button onClick={() => select(ply - 1)} aria-label="Lance anterior">◀</button>
-            <button onClick={() => select(ply + 1)} aria-label="Próximo lance">▶</button>
-            <button onClick={() => select(last)} aria-label="Fim">⏭</button>
-            <button onClick={() => setFlipped(!flipped)}>Girar</button>
+            <button onClick={() => select(0)} aria-label="Start">⏮</button>
+            <button onClick={() => select(ply - 1)} aria-label="Previous move">◀</button>
+            <button onClick={() => select(ply + 1)} aria-label="Next move">▶</button>
+            <button onClick={() => select(last)} aria-label="End">⏭</button>
+            <button onClick={() => setFlipped(!flipped)}>Flip</button>
             {analysis && (
-              <label><input type="checkbox" checked={showBest} onChange={() => setShowBest(!showBest)} /> Melhor lance</label>
+              <label><input type="checkbox" checked={showBest} onChange={() => setShowBest(!showBest)} /> Best move</label>
             )}
-            {nextError !== undefined && <button onClick={() => select(nextError, true)}>Próximo erro meu</button>}
+            {nextError !== undefined && <button onClick={() => select(nextError, true)}>My next error</button>}
           </div>
           {move && judged?.judgment && previous && (
             <div class={`card verdict ${judged.judgment}`}>
               <strong>{JUDGMENT_LABEL[judged.judgment]} {JUDGMENT_NAG[judged.judgment]}</strong>{" "}
-              {move.color === game.myColor ? "Você jogou" : "O adversário jogou"} <b>{move.san}</b>
-              {previous.line[0] && <>. Melhor era <b>{previous.line[0]}</b></>}.
+              {move.color === game.myColor ? "You played" : "Your opponent played"} <b>{move.san}</b>
+              {previous.line[0] && <>. Best was <b>{previous.line[0]}</b></>}.
               <div class="muted">
-                Avaliação: {formatScore(previous.score)} → {analysis?.evals[ply] ? formatScore(analysis.evals[ply].score) : "?"}
-                {previous.line.length > 1 && <> · Linha do Stockfish: {previous.line.join(" ")}</>}
+                Evaluation: {formatScore(previous.score)} → {analysis?.evals[ply] ? formatScore(analysis.evals[ply].score) : "?"}
+                {previous.line.length > 1 && <> · Stockfish line: {previous.line.join(" ")}</>}
               </div>
               <button onClick={() => setBefore(!before)}>
-                {before ? "Ver posição depois do lance" : "Ver posição antes do lance"}
+                {before ? "Show the position after the move" : "Show the position before the move"}
               </button>
-              {before && <span class="muted"> vermelho: jogado · verde: melhor</span>}
+              {before && <span class="muted"> red: played · green: best</span>}
             </div>
           )}
         </div>
@@ -247,14 +247,14 @@ export function GamePage(props: { id: string; status: AppStatus; refresh: () => 
             <div class="card">
               {progress ? (
                 <>
-                  <p>Analisando… posição {progress.done} de {progress.total}</p>
+                  <p>Analyzing… position {progress.done} of {progress.total}</p>
                   <progress max={progress.total} value={progress.done} />
                 </>
               ) : queued ? (
-                <p>Esta partida está na fila de análise.</p>
+                <p>This game is in the analysis queue.</p>
               ) : (
-                <><p>Esta partida ainda não foi analisada.</p>
-                  <button class="primary" onClick={analyze}>Analisar com Stockfish</button></>
+                <><p>This game has not been analyzed yet.</p>
+                  <button class="primary" onClick={analyze}>Analyze with Stockfish</button></>
               )}
             </div>
           )}
@@ -267,9 +267,9 @@ export function GamePage(props: { id: string; status: AppStatus; refresh: () => 
               <Stats detail={detail} />
               {analysis && (
                 <p class="muted small">
-                  {analysis.engine}, profundidade {analysis.depth}{" "}
-                  {!progress && !queued && <button onClick={analyze}>Analisar de novo</button>}
-                  {progress && `· analisando de novo: ${progress.done} de ${progress.total}`}
+                  {analysis.engine}, depth {analysis.depth}{" "}
+                  {!progress && !queued && <button onClick={analyze}>Analyze again</button>}
+                  {progress && `· analyzing again: ${progress.done} of ${progress.total}`}
                 </p>
               )}
             </div>

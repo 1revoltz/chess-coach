@@ -30,18 +30,18 @@ export function assertLocalRequest(request: IncomingMessage, port: number) {
   const hosts = [`127.0.0.1:${port}`, `localhost:${port}`];
   const { host, origin } = request.headers;
   if (!host || !hosts.includes(host.toLowerCase())) {
-    throw new AppError("forbidden_host", "Host não permitido.", 403);
+    throw new AppError("forbidden_host", "Host not allowed.", 403);
   }
   if (origin !== undefined && !hosts.some((allowed) => origin === `http://${allowed}`)) {
-    throw new AppError("forbidden_origin", "Origem não permitida.", 403);
+    throw new AppError("forbidden_origin", "Origin not allowed.", 403);
   }
   const site = request.headers["sec-fetch-site"];
   const changesState = request.method !== "GET" && request.method !== "HEAD";
   if (changesState && site !== undefined && site !== "same-origin" && site !== "none") {
-    throw new AppError("forbidden_origin", "Origem não permitida.", 403);
+    throw new AppError("forbidden_origin", "Origin not allowed.", 403);
   }
   if (changesState && !/^application\/json\b/i.test(request.headers["content-type"] ?? "")) {
-    throw new AppError("bad_content_type", "O corpo precisa ser JSON.", 415);
+    throw new AppError("bad_content_type", "The body must be JSON.", 415);
   }
 }
 
@@ -50,14 +50,14 @@ export async function readJsonBody(request: IncomingMessage, maxBytes: number): 
   let size = 0;
   for await (const chunk of request as AsyncIterable<Buffer>) {
     size += chunk.length;
-    if (size > maxBytes) throw new AppError("too_large", "Arquivo grande demais.", 413);
+    if (size > maxBytes) throw new AppError("too_large", "File too large.", 413);
     chunks.push(chunk);
   }
   if (size === 0) return {};
   try {
     return JSON.parse(Buffer.concat(chunks).toString("utf8"));
   } catch {
-    throw new AppError("bad_json", "JSON inválido.", 400);
+    throw new AppError("bad_json", "Invalid JSON.", 400);
   }
 }
 

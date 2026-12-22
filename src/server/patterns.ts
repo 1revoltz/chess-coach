@@ -18,7 +18,7 @@ const round = (value: number) => Math.round(value * 10) / 10;
 
 /** Groups variations: `Pirc Defense Classical Variation` becomes `Pirc Defense`. */
 export function openingFamily(name: string | null): string {
-  return name?.match(/^.*?\b(?:Defense|Opening|Game|Gambit|System|Attack)\b/)?.[0] ?? name ?? "Sem nome";
+  return name?.match(/^.*?\b(?:Defense|Opening|Game|Gambit|System|Attack)\b/)?.[0] ?? name ?? "Unnamed";
 }
 
 function record(outcomes: Outcome[]) {
@@ -47,7 +47,7 @@ export function computePatterns(games: AnalyzedGame[]): Patterns {
 
   const byOpening = Map.groupBy(
     games,
-    ({ game }) => `${openingFamily(game.opening)} (${game.myColor === "w" ? "brancas" : "pretas"})`,
+    ({ game }) => `${openingFamily(game.opening)} (${game.myColor === "w" ? "White" : "Black"})`,
   );
   const openings = [...byOpening].map(([key, group]): PatternBucket => ({
     key,

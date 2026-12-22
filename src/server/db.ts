@@ -145,6 +145,7 @@ export class Store {
       username: saved.username ?? "",
       depth: Number(saved.depth ?? 16),
       coachModel: saved.coachModel ?? "sonnet",
+      coachLanguage: saved.coachLanguage === "pt-BR" ? "pt-BR" : "en",
     };
   }
 

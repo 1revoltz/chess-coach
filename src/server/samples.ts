@@ -5,7 +5,7 @@ import { ROOT } from "./config.js";
 import { SAMPLE_USER, type Store } from "./db.js";
 
 /** Player name used inside samples/games.json. */
-const SAMPLE_PLAYER = "voce-exemplo";
+const SAMPLE_PLAYER = "sample-player";
 
 /** Synthetic games in the same format as the Chess.com API. */
 export function loadSamples(store: Store) {

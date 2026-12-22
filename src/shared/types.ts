@@ -1,3 +1,4 @@
+import type { COACH_LANGUAGES } from "./labels.js";
 import type { Color, Judgment, Score } from "./score.js";
 
 export type Phase = "opening" | "middlegame" | "endgame";
@@ -130,6 +131,7 @@ export interface Settings {
   username: string;
   depth: number;
   coachModel: string;
+  coachLanguage: keyof typeof COACH_LANGUAGES;
 }
 
 export interface AppStatus {

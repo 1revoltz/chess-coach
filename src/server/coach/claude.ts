@@ -60,34 +60,34 @@ export function planLoginEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
 export function explainFailure(output: string): AppError {
   const text = output.trim();
   if (/no conversation found|session.{0,60}not found/i.test(text)) {
-    return new AppError("session_lost", "A conversa anterior não está mais neste computador.", 409);
+    return new AppError("session_lost", "The previous conversation is no longer on this computer.", 409);
   }
   if (/unknown option|unknown argument/i.test(text)) {
-    return new AppError("cli_outdated", "Seu Claude Code é antigo demais. Atualize com: claude update", 503);
+    return new AppError("cli_outdated", "Your Claude Code is too old. Update it with: claude update", 503);
   }
   if (/(hit|reached|exceeded).{0,40}limit|limit reached|rate.?limit|\b429\b/i.test(text)) {
     const reset = text.match(/resets?\s+(?:at\s+)?([\w: ,/()+-]{2,60})/i)?.[1]?.trim();
     return new AppError(
       "limit_reached",
-      `Você atingiu o limite de uso do seu plano Claude.${reset ? ` Ele volta: ${reset}.` : " Tente de novo mais tarde."}`,
+      `You reached your Claude plan's usage limit.${reset ? ` It resets: ${reset}.` : " Try again later."}`,
       429,
     );
   }
   if (/not logged in|\/login|invalid api key|authenticat|oauth|\b401\b/i.test(text)) {
     return new AppError(
       "not_logged_in",
-      "O Claude Code não está conectado à sua conta. Abra um terminal, rode claude e use /login.",
+      "Claude Code is not signed in. Open a terminal, run claude and use /login.",
       503,
     );
   }
   if (/overloaded|\b5\d\d\b|connection|network|ENOTFOUND|ECONN/i.test(text)) {
-    return new AppError("coach_unavailable", "O Claude está fora do ar ou sem conexão. Tente de novo.", 503);
+    return new AppError("coach_unavailable", "Claude is unavailable or there is no connection. Try again.", 503);
   }
   if (/model/i.test(text) && /not (exist|found|available)|access|invalid/i.test(text)) {
-    return new AppError("bad_model", "O modelo do coach não está disponível. Confira em Configurações.", 400);
+    return new AppError("bad_model", "The coach model is not available. Check it in Settings.", 400);
   }
   const detail = text.split("\n")[0]?.slice(0, 200);
-  return new AppError("coach_failed", `O coach falhou${detail ? `: ${detail}` : " sem explicar o motivo."}`, 502);
+  return new AppError("coach_failed", `The coach failed${detail ? `: ${detail}` : " without saying why."}`, 502);
 }
 
 export function parseReply(stdout: string): ClaudeReply {
@@ -99,7 +99,7 @@ export function parseReply(stdout: string): ClaudeReply {
   }
   // With verbose output the CLI prints every message; the result is the last one.
   const parsed = resultSchema.safeParse(Array.isArray(raw) ? raw.at(-1) : raw);
-  if (!parsed.success) throw new AppError("coach_failed", "O Claude Code respondeu em um formato inesperado.", 502);
+  if (!parsed.success) throw new AppError("coach_failed", "Claude Code answered in an unexpected format.", 502);
   const { is_error: isError, subtype, result, errors, session_id: sessionId, structured_output: structured } = parsed.data;
   if (isError || (subtype && subtype !== "success")) {
     throw explainFailure([result, ...(errors ?? []), result || errors?.length ? "" : subtype].filter(Boolean).join("\n"));
@@ -115,7 +115,7 @@ export function runClaude(
   if (!command) {
     throw new AppError(
       "cli_missing",
-      "Não encontrei o Claude Code. Instale, entre com sua conta e tente de novo. Se já instalou, defina CLAUDE_PATH no arquivo .env.",
+      "Claude Code was not found. Install it, sign in and try again. If it is installed, set CLAUDE_PATH in the .env file.",
       503,
     );
   }
@@ -137,7 +137,7 @@ export function runClaude(
       work();
     };
     const timer = setTimeout(() => {
-      settle(() => reject(new AppError("coach_timeout", "O coach demorou demais para responder. Tente de novo.", 504)));
+      settle(() => reject(new AppError("coach_timeout", "The coach took too long to answer. Try again.", 504)));
       child.kill();
     }, options.timeoutMs ?? TIMEOUT_MS);
     child.stdout.setEncoding("utf8").on("data", (chunk: string) => {
@@ -147,7 +147,7 @@ export function runClaude(
       if (stderr.length < 20_000) stderr += chunk;
     });
     child.on("error", (error) =>
-      settle(() => reject(new AppError("cli_missing", `Não consegui abrir o Claude Code (${error.message}).`, 503))),
+      settle(() => reject(new AppError("cli_missing", `Could not start Claude Code (${error.message}).`, 503))),
     );
     child.on("close", () =>
       settle(() => {

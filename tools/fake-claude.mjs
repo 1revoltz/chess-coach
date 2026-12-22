@@ -24,7 +24,7 @@ const fail = (result) => {
   process.exit(1);
 };
 
-if (mode === "limit") fail("You've hit your limit · resets 3pm (America/Sao_Paulo)");
+if (mode === "limit") fail("You've hit your limit · resets 3pm (UTC)");
 if (mode === "login") fail("Not logged in · Please run /login");
 if (mode === "hang") await new Promise((resolve) => setTimeout(resolve, 60_000));
 if (mode === "garbage") {
@@ -42,23 +42,23 @@ if (mode === "lost" && option("--resume")) {
 
 const schema = option("--json-schema");
 if (!schema) {
-  print({ result: "[Resposta simulada] Antes de jogar, olhe o que o último lance do adversário ataca." });
+  print({ result: "[Simulated answer] Before you move, look at what your opponent's last move attacks." });
 } else {
-  const data = JSON.parse(prompt.match(/<dados_da_partida>\n(.*)\n<\/dados_da_partida>/)[1]);
+  const data = JSON.parse(prompt.match(/<game_data>\n(.*)\n<\/game_data>/)[1]);
   const invented = mode === "invented";
-  const moments = data.candidatos.slice(0, 3).map((candidate) => ({
+  const moments = data.candidates.slice(0, 3).map((candidate) => ({
     ply: candidate.ply,
     category: "hanging_piece",
-    explanation: `[Simulado] Depois de ${candidate.lance}, a avaliação foi de ${candidate.avaliacao_antes} para ${candidate.avaliacao_depois}.`,
-    better_why: `[Simulado] O Stockfish preferia ${candidate.melhor_lance}.${invented ? " Depois viria Qh9 ou 99. a1=Q com Bxa8." : ""}`,
-    check_question: "[Simulado] O que o último lance do adversário ataca?",
+    explanation: `[Simulated] After ${candidate.move}, the evaluation went from ${candidate.evaluation_before} to ${candidate.evaluation_after}.`,
+    better_why: `[Simulated] Stockfish preferred ${candidate.best_move}.${invented ? " Then Qh9 or 99. a1=Q with Bxa8." : ""}`,
+    check_question: "[Simulated] What does my opponent's last move attack?",
   }));
   if (invented) moments.unshift({ ...moments[0], ply: 9999 });
   const lesson = {
-    summary: "[Simulado] A partida foi decidida por poucos lances.",
+    summary: "[Simulated] The game was decided by a few moves.",
     moments,
-    time_usage: `[Simulado] Você gastou em média ${data.tempo?.media_por_lance ?? "?"} segundos por lance.`,
-    lesson: "[Simulado] Antes de cada lance, confira se alguma peça sua ficou sem defesa.",
+    time_usage: `[Simulated] You spent ${data.time?.average_per_move ?? "?"} seconds per move on average.`,
+    lesson: "[Simulated] Before each move, check whether you left a piece undefended.",
     puzzle_theme: "hangingPiece",
   };
   print(mode === "incomplete" ? { structured_output: { summary: "x" } } : { result: "", structured_output: lesson });

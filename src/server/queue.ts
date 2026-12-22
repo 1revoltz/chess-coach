@@ -14,7 +14,7 @@ export function startEngine(config: Config): Promise<UciEngine> {
   if (!command) {
     throw new AppError(
       "engine_missing",
-      "Não encontrei o Stockfish. Coloque o programa na pasta engines ou defina STOCKFISH_PATH no arquivo .env.",
+      "Stockfish was not found. Put the program in the engines folder or set STOCKFISH_PATH in the .env file.",
       503,
     );
   }
@@ -42,7 +42,7 @@ export class AnalysisQueue {
   /** `first` puts the game the user is looking at ahead of the backlog. */
   add(gameIds: string[], { first = false } = {}) {
     if (!this.config.resolveEngine()) {
-      this.error = "Não encontrei o Stockfish. Veja como instalar em Configurações.";
+      this.error = "Stockfish was not found. See Settings for how to install it.";
       return;
     }
     this.error = null;
@@ -102,7 +102,7 @@ export class AnalysisQueue {
       this.engine,
       { depth: this.store.settings().depth, moveTimeMs: MOVE_TIME_MS },
       (done, total) => {
-        if (generation !== this.generation) throw new AppError("cancelled", "Análise cancelada.");
+        if (generation !== this.generation) throw new AppError("cancelled", "Analysis cancelled.");
         this.current = { gameId, done, total };
       },
     );

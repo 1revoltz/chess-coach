@@ -35,7 +35,7 @@ export class Trainer {
     const first = due[0];
     if (!first) return { position: null, total: all.length };
     const move = parseGame(first.game.pgn, first.game.timeControl).moves[first.ply - 1];
-    if (!move) throw new AppError("not_found", "Posição não encontrada.", 404);
+    if (!move) throw new AppError("not_found", "Position not found.", 404);
     return {
       total: all.length,
       position: {
@@ -58,19 +58,19 @@ export class Trainer {
     const game = this.store.game(gameId);
     const analysis = this.store.analysis(gameId);
     if (!game || !analysis || !mistakesOf(game, analysis).some((entry) => entry.ply === ply)) {
-      throw new AppError("not_found", "Posição não encontrada.", 404);
+      throw new AppError("not_found", "Position not found.", 404);
     }
     const parsed = parseGame(game.pgn, game.timeControl);
     const move = parsed.moves[ply - 1];
     const before = analysis.evals[ply - 1];
-    if (!move || !before) throw new AppError("not_found", "Posição não encontrada.", 404);
+    if (!move || !before) throw new AppError("not_found", "Position not found.", 404);
 
     const chess = new Chess(move.fenBefore);
     let attempt;
     try {
       attempt = chess.move(uci);
     } catch {
-      throw new AppError("illegal_move", "Esse lance não é possível nesta posição.", 400);
+      throw new AppError("illegal_move", "That move is not legal in this position.", 400);
     }
     const base = { bestSan: before.line[0] ?? "", line: before.line, attemptSan: attempt.san };
     if (attempt.lan === before.bestUci) {

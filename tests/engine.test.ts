@@ -38,13 +38,13 @@ describe("UciEngine", () => {
   it("reports a crash during a search", async () => {
     process.env.FAKE_ENGINE_MODE = "crash";
     const engine = await UciEngine.start(toCommand(FAKE_ENGINE), options);
-    await expect(engine.search(START, [], "w", { depth: 1, moveTimeMs: 50 })).rejects.toThrow("código 3");
+    await expect(engine.search(START, [], "w", { depth: 1, moveTimeMs: 50 })).rejects.toThrow("code 3");
   });
 
   it("gives up on a stuck engine", async () => {
     process.env.FAKE_ENGINE_MODE = "hang";
     const engine = await UciEngine.start(toCommand(FAKE_ENGINE), { ...options, graceMs: 2000 });
-    await expect(engine.search(START, [], "w", { depth: 1, moveTimeMs: 10 })).rejects.toThrow("demorou");
+    await expect(engine.search(START, [], "w", { depth: 1, moveTimeMs: 10 })).rejects.toThrow("too long");
   });
 });
 

@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { COACH_LANGUAGES } from "../shared/labels.js";
 import type { AppStatus } from "../shared/types.js";
 import { api, messageOf } from "./api.js";
 
@@ -25,12 +26,12 @@ function BackupCard({ refresh }: { refresh: () => Promise<void> }) {
       try {
         content = JSON.parse(await file.text());
       } catch {
-        throw new Error("Este arquivo não é um JSON válido.");
+        throw new Error("This file is not valid JSON.");
       }
       const added = await api<{ games: number; analyses: number; lessons: number }>("POST", "/api/backup", content);
       await refresh();
       setMessage({
-        text: `Importado: ${added.games} partidas, ${added.analyses} análises e ${added.lessons} lições novas.`,
+        text: `Imported: ${added.games} new games, ${added.analyses} analyses and ${added.lessons} lessons.`,
         error: false,
       });
     } catch (failure) {
@@ -42,11 +43,11 @@ function BackupCard({ refresh }: { refresh: () => Promise<void> }) {
   return (
     <div class="card">
       <h2>Backup</h2>
-      <p>Um arquivo JSON com partidas, análises, lições e treino. Importar só acrescenta: nada seu é substituído.</p>
+      <p>A JSON file with games, analyses, lessons and training. Importing only adds: nothing of yours is replaced.</p>
       <div class="controls">
-        <button onClick={() => void save()}>Exportar JSON</button>
+        <button onClick={() => void save()}>Export JSON</button>
         <label>
-          Importar JSON{" "}
+          Import JSON{" "}
           <input type="file" accept=".json,application/json" onChange={(event) => void load(event.currentTarget)} />
         </label>
       </div>
@@ -64,56 +65,66 @@ export function SettingsPage({ status, refresh }: { status: AppStatus; refresh: 
       const { username, ...rest } = form;
       await api("PUT", "/api/settings", { ...rest, ...(username ? { username } : {}) });
       await refresh();
-      setMessage({ text: "Configurações salvas.", error: false });
+      setMessage({ text: "Settings saved.", error: false });
     } catch (failure) {
       setMessage({ text: messageOf(failure), error: true });
     }
   };
   return (
     <section class="narrow">
-      <h1>Configurações</h1>
+      <h1>Settings</h1>
       <form class="card" onSubmit={(event) => void save(event)}>
         <label>
-          Usuário do Chess.com
+          Chess.com username
           <input value={form.username} onInput={(event) => setForm({ ...form, username: event.currentTarget.value })} />
         </label>
         <label>
-          Profundidade do Stockfish (8 a 24)
+          Stockfish depth (8 to 24)
           <input
             type="number" min={8} max={24} value={form.depth}
             onInput={(event) => setForm({ ...form, depth: Number(event.currentTarget.value) })}
           />
-          <small class="muted">16 é um bom equilíbrio. Cada ponto a mais deixa a análise bem mais lenta.</small>
+          <small class="muted">16 is a good balance. Each extra point makes the analysis much slower.</small>
         </label>
         <label>
-          Modelo do coach
+          Coach model
           <input
             list="models" value={form.coachModel}
             onInput={(event) => setForm({ ...form, coachModel: event.currentTarget.value })}
           />
           <datalist id="models"><option value="sonnet" /><option value="opus" /><option value="haiku" /></datalist>
-          <small class="muted">sonnet, opus, haiku ou o nome completo de um modelo.</small>
+          <small class="muted">sonnet, opus, haiku or a full model name.</small>
         </label>
-        <button class="primary">Salvar</button>
+        <label>
+          Coach language
+          <select
+            value={form.coachLanguage}
+            onChange={(event) => setForm({ ...form, coachLanguage: event.currentTarget.value as typeof form.coachLanguage })}
+          >
+            {Object.entries(COACH_LANGUAGES).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+          </select>
+          <small class="muted">Used for new lessons and answers. Existing ones are not translated.</small>
+        </label>
+        <button class="primary">Save</button>
         {message && <p class={`notice ${message.error ? "error" : ""}`} role="status">{message.text}</p>}
       </form>
       <div class="card">
-        <h2>Programas</h2>
+        <h2>Programs</h2>
         <p>
           <b>Stockfish:</b>{" "}
           {status.engine.found ? <code>{status.engine.path}</code> : (
-            <>não encontrado. Baixe em stockfishchess.org/download e coloque o programa na pasta <code>engines</code>,
-              ou defina <code>STOCKFISH_PATH</code> no arquivo <code>.env</code>.</>
+            <>not found. Download it from stockfishchess.org/download and put the program in the <code>engines</code> folder,
+              or set <code>STOCKFISH_PATH</code> in the <code>.env</code> file.</>
           )}
         </p>
         <p>
           <b>Claude Code:</b>{" "}
-          {status.coach.simulated ? "coach simulado (CHESS_COACH_SIMULATED=1)" : status.coach.found ? <code>{status.coach.path}</code> : (
-            <>não encontrado. Instale o Claude Code e entre com sua conta, ou defina <code>CLAUDE_PATH</code> no
-              arquivo <code>.env</code>.</>
+          {status.coach.simulated ? "simulated coach (CHESS_COACH_SIMULATED=1)" : status.coach.found ? <code>{status.coach.path}</code> : (
+            <>not found. Install Claude Code and sign in, or set <code>CLAUDE_PATH</code> in the
+              <code>.env</code> file.</>
           )}
         </p>
-        <p class="muted small">Por segurança, os caminhos dos programas só mudam no arquivo .env, não por esta página.</p>
+        <p class="muted small">For safety, program paths can only be changed in the .env file, not on this page.</p>
       </div>
       <BackupCard refresh={refresh} />
     </section>

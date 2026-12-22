@@ -25,6 +25,7 @@ const settingsSchema = z.object({
   username: z.string().trim().regex(USERNAME_PATTERN).optional(),
   depth: z.number().int().min(8).max(24).optional(),
   coachModel: z.string().trim().regex(/^[A-Za-z0-9][\w.[\]-]{0,79}$/).optional(),
+  coachLanguage: z.enum(["en", "pt-BR"]).optional(),
 });
 const questionSchema = z.object({
   question: z.string().trim().min(1).max(2000),
@@ -49,7 +50,7 @@ type Handler = (context: { params: string[]; body: unknown }) => unknown;
 
 function parseBody<T>(schema: z.ZodType<T>, body: unknown): T {
   const result = schema.safeParse(body);
-  if (!result.success) throw new AppError("invalid", "Valor inválido. Confira os campos.", 400);
+  if (!result.success) throw new AppError("invalid", "Invalid value. Check the fields.", 400);
   return result.data;
 }
 
@@ -116,12 +117,12 @@ export class App {
       const body = method === "GET" ? {} : await readJsonBody(request, maxBody ?? SMALL_BODY);
       return sendJson(response, 200, (await handler({ params: match.slice(1), body })) ?? { ok: true });
     }
-    throw new AppError("not_found", "Endereço não encontrado.", 404);
+    throw new AppError("not_found", "Address not found.", 404);
   }
 
   private async serveWeb(request: IncomingMessage, response: ServerResponse, pathname: string) {
     if (request.method !== "GET" && request.method !== "HEAD") {
-      throw new AppError("not_found", "Endereço não encontrado.", 404);
+      throw new AppError("not_found", "Address not found.", 404);
     }
     const boardPrefix = "/board-assets/";
     if (pathname.startsWith(boardPrefix)) {
@@ -132,7 +133,7 @@ export class App {
     } else if (await sendFile(response, path.join(ROOT, "dist", "web"), pathname === "/" ? "index.html" : pathname)) {
       return;
     }
-    throw new AppError("not_found", "Arquivo não encontrado. Você rodou npm run build?", 404);
+    throw new AppError("not_found", "File not found. Did you run npm run build?", 404);
   }
 
   private buildRoutes(): typeof this.routes {
@@ -145,7 +146,7 @@ export class App {
       }],
       ["POST", /^\/api\/import$/, () => {
         if (!this.store.settings().username) {
-          throw new AppError("no_username", "Informe seu usuário do Chess.com primeiro.", 400);
+          throw new AppError("no_username", "Enter your Chess.com username first.", 400);
         }
         void this.importer.run();
         return this.status();
@@ -159,7 +160,7 @@ export class App {
       ["GET", new RegExp(`^/api/games/${id}/pgn$`), ({ params }) => {
         const game = this.game(params[0] ?? "");
         const analysis = this.store.analysis(game.id);
-        if (!analysis) throw new AppError("not_analyzed", "Analise a partida antes de copiar.", 409);
+        if (!analysis) throw new AppError("not_analyzed", "Analyze the game before copying it.", 409);
         return { pgn: annotatedPgn(game, parseGame(game.pgn, game.timeControl), analysis) };
       }],
       ["POST", new RegExp(`^/api/games/${id}/coach$`), ({ params }) => this.coach.createLesson(this.game(params[0] ?? ""))],
@@ -189,7 +190,7 @@ export class App {
 
   private game(id: string): StoredGame {
     const game = this.store.game(id);
-    if (!game) throw new AppError("not_found", "Partida não encontrada.", 404);
+    if (!game) throw new AppError("not_found", "Game not found.", 404);
     return game;
   }
 

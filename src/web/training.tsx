@@ -17,16 +17,16 @@ function toUci(fen: string, san: string): string | null {
 export function TrainingPage() {
   const { data, error, reload } = useData<{ position: TrainingPosition | null; total: number }>("/api/training");
   if (error) return <p class="notice error">{error}</p>;
-  if (!data) return <p class="muted">Carregando…</p>;
+  if (!data) return <p class="muted">Loading…</p>;
   const { position, total } = data;
   if (!position) {
     return (
       <section class="card narrow">
-        <h1>Treino</h1>
+        <h1>Training</h1>
         <p>
           {total === 0
-            ? "Ainda não há posições. Elas saem dos erros e capivaradas das suas partidas analisadas."
-            : `Tudo em dia! Suas ${total} posições voltam nos próximos dias.`}
+            ? "No positions yet. They come from the mistakes and blunders in your analyzed games."
+            : `All done! Your ${total} positions come back over the next days.`}
         </p>
       </section>
     );
@@ -68,33 +68,33 @@ function Exercise({ position, next }: { position: TrainingPosition; next: () => 
   return (
     <section>
       <div class="toolbar">
-        <h1>Treino</h1>
-        <span class="muted">{plural(position.dueCount, "posição para hoje", "posições para hoje")}</span>
+        <h1>Training</h1>
+        <span class="muted">{plural(position.dueCount, "position for today", "positions for today")}</span>
       </div>
       <div class="review">
         <Board fen={shownFen} orientation={color} arrows={arrows} onMove={attempt ? undefined : (uci) => void submit(uci)} />
         <div class="card" aria-live="polite">
           <p>
-            Partida contra <b>{position.opponent}</b>, {formatDate(position.endTime)}, lance {Math.ceil(ply / 2)}.
+            Game against <b>{position.opponent}</b>, {formatDate(position.endTime)}, move {Math.ceil(ply / 2)}.
           </p>
-          <p><b>Você joga de {color === "w" ? "brancas" : "pretas"}.</b> Encontre um lance melhor que o da partida.</p>
-          {!attempt && <p class="muted">Antes de jogar: o que o adversário ameaça? Que peça está sem defesa?</p>}
-          {attempt && !result && <p class="muted">Conferindo com o Stockfish…</p>}
+          <p><b>You play {color === "w" ? "White" : "Black"}.</b> Find a better move than the one in the game.</p>
+          {!attempt && <p class="muted">Before you move: what is your opponent threatening? Which piece is undefended?</p>}
+          {attempt && !result && <p class="muted">Checking with Stockfish…</p>}
           {error && <p class="notice error" role="alert">{error}</p>}
           {result && (
             <>
               <h2 class={`badge ${result.correct ? "win" : "loss"}`}>
-                {result.exact ? "✓ Isso! É o melhor lance." : result.correct ? "✓ Bom lance! Também funciona." : "✗ Ainda não."}
+                {result.exact ? "✓ Yes! That is the best move." : result.correct ? "✓ Good move! It works too." : "✗ Not yet."}
               </h2>
               <p>
-                Você jogou <b>{result.attemptSan}</b>.
-                {!result.exact && <> O Stockfish prefere <b>{result.bestSan}</b>.</>}{" "}
-                Na partida você jogou {position.playedSan} ({JUDGMENT_LABEL[position.judgment].toLowerCase()}).
+                You played <b>{result.attemptSan}</b>.
+                {!result.exact && <> Stockfish prefers <b>{result.bestSan}</b>.</>}{" "}
+                In the game you played {position.playedSan} ({JUDGMENT_LABEL[position.judgment].toLowerCase()}).
               </p>
-              <p class="muted">Linha do Stockfish: {result.line.join(" ")}</p>
+              <p class="muted">Stockfish line: {result.line.join(" ")}</p>
               <div class="controls">
-                <button class="primary" onClick={next}>Próxima posição</button>
-                <a href={`#/game/${gameId}`}>Ver a partida</a>
+                <button class="primary" onClick={next}>Next position</button>
+                <a href={`#/game/${gameId}`}>See the game</a>
               </div>
             </>
           )}

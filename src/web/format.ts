@@ -1,10 +1,10 @@
 export const formatDate = (seconds: number) =>
-  new Date(seconds * 1000).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+  new Date(seconds * 1000).toLocaleDateString(undefined, { day: "2-digit", month: "2-digit", year: "numeric" });
 
 export const formatShortDate = (seconds: number) =>
-  new Date(seconds * 1000).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  new Date(seconds * 1000).toLocaleDateString(undefined, { day: "2-digit", month: "2-digit" });
 
-const number = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
 export const formatNumber = (value: number) => number.format(value);
 
 export function formatSeconds(seconds: number): string {
@@ -19,7 +19,7 @@ export function formatClockShort(seconds: number): string {
 }
 
 const TIME_CLASSES: Record<string, string> = {
-  rapid: "Rápida", blitz: "Blitz", bullet: "Bullet", daily: "Diária",
+  rapid: "Rapid", blitz: "Blitz", bullet: "Bullet", daily: "Daily",
 };
 export const formatTimeClass = (value: string) => TIME_CLASSES[value] ?? value;
 

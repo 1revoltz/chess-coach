@@ -11,7 +11,7 @@ export async function api<T>(method: "GET" | "POST" | "PUT", url: string, body?:
         : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) }),
     });
   } catch {
-    throw new Error("O servidor do Chess Coach não respondeu. Ele ainda está aberto no terminal?");
+    throw new Error("The Chess Coach server did not respond. Is it still open in the terminal?");
   }
   const data = (await response.json().catch(() => null)) as (T & { error?: { message: string } }) | null;
   if (!response.ok || data === null) throw new Error(data?.error?.message ?? `Erro HTTP ${response.status}`);

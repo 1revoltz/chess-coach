@@ -1,30 +1,30 @@
 import { Chess, type Square } from "chess.js";
 import { JUDGMENT_LABEL, OUTCOME_LABEL, PHASE_LABEL } from "../../shared/labels.js";
-import { type Color, opposite, type Score, winningChances } from "../../shared/score.js";
+import { type Color, opposite, type Score } from "../../shared/score.js";
 import type { Analysis, GameMove, Lesson, Patterns } from "../../shared/types.js";
 import type { StoredGame } from "../db.js";
 import { moveLabel, type ParsedGame, parseTimeControl } from "../pgn.js";
 
 const MAX_CANDIDATES = 6;
 const PIECES: Record<string, string> = {
-  p: "peão", n: "cavalo", b: "bispo", r: "torre", q: "dama", k: "rei",
+  p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king",
 };
 const VALUES: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 
-const who = (color: Color, me: Color) => (color === me ? "você" : "adversário");
+const who = (color: Color, me: Color) => (color === me ? "you" : "opponent");
 
 /** From the player's side: positive is good for the player. */
 export function describeScore(score: Score, me: Color): string {
   if (score.type === "mate") {
-    if (score.moves === 0) return score.winner === me ? "xeque-mate dado por você" : "xeque-mate sofrido";
-    return `mate em ${score.moves} ${score.winner === me ? "a seu favor" : "contra você"}`;
+    if (score.moves === 0) return score.winner === me ? "checkmate delivered by you" : "you were checkmated";
+    return `mate in ${score.moves} ${score.winner === me ? "for you" : "against you"}`;
   }
   const pawns = (me === "w" ? score.cp : -score.cp) / 100;
   return `${pawns > 0 ? "+" : ""}${pawns.toFixed(1)}`;
 }
 
 function piecesOf(fen: string, me: Color) {
-  const lists: Record<"você" | "adversário", string[]> = { você: [], adversário: [] };
+  const lists: Record<"you" | "opponent", string[]> = { you: [], opponent: [] };
   for (const piece of new Chess(fen).board().flat()) {
     if (piece) lists[who(piece.color, me)].push(`${PIECES[piece.type]} ${piece.square}`);
   }
@@ -45,8 +45,8 @@ export function describeAttacks(fen: string, me: Color): string[] {
     if (attackers.length === 0) return [];
     const defenders = chess.attackers(piece.square, piece.color);
     const defense =
-      piece.type === "k" ? "em xeque" : defenders.length > 0 ? `defendido por ${names(defenders)}` : "sem defesa";
-    return `${PIECES[piece.type]} ${piece.square} (${who(piece.color, me)}): atacado por ${names(attackers)}; ${defense}`;
+      piece.type === "k" ? "in check" : defenders.length > 0 ? `defended by ${names(defenders)}` : "undefended";
+    return `${PIECES[piece.type]} ${piece.square} (${who(piece.color, me)}): attacked by ${names(attackers)}; ${defense}`;
   });
 }
 
@@ -61,22 +61,22 @@ export function describeLine(fen: string, line: string[], me: Color) {
     const notes: string[] = [];
     if (move.captured) {
       material += side * (VALUES[move.captured] ?? 0);
-      notes.push(`${PIECES[move.piece]} captura ${PIECES[move.captured]} em ${move.to}`);
+      notes.push(`${PIECES[move.piece]} takes ${PIECES[move.captured]} on ${move.to}`);
     }
     if (move.promotion) {
       material += side * ((VALUES[move.promotion] ?? 0) - 1);
-      notes.push(`promove a ${PIECES[move.promotion]}`);
+      notes.push(`promotes to ${PIECES[move.promotion]}`);
     }
-    if (chess.isCheckmate()) notes.push("xeque-mate");
-    else if (chess.isCheck()) notes.push("xeque");
+    if (chess.isCheckmate()) notes.push("checkmate");
+    else if (chess.isCheck()) notes.push("check");
     // Lines are cut at a fixed length, so the piece just taken may be about to be recaptured.
     endsInExchange = Boolean(move.captured ?? move.promotion) && chess.isAttacked(move.to, chess.turn());
     return `${who(move.color, me)}: ${san}${notes.length > 0 ? ` (${notes.join(", ")})` : ""}`;
   });
   return {
-    lances: steps,
-    saldo_de_material_para_voce:
-      endsInExchange && !chess.isGameOver() ? "indefinido: a linha termina no meio de uma troca" : material,
+    moves: steps,
+    material_balance_for_you:
+      endsInExchange && !chess.isGameOver() ? "undefined: the line ends in the middle of an exchange" : material,
   };
 }
 
@@ -102,22 +102,22 @@ export function momentFacts(moves: GameMove[], analysis: Analysis, ply: number, 
   if (best) chess.move(best);
   return {
     ply,
-    lance: moveLabel(ply, move.san),
-    quem_jogou: who(move.color, me),
-    fase: PHASE_LABEL[move.phase],
-    classificacao: judged.judgment ? JUDGMENT_LABEL[judged.judgment] : "sem erro relevante",
-    lance_anterior_do_outro_lado: moves[ply - 2]?.san ?? null,
-    pecas_antes_do_lance: piecesOf(move.fenBefore, me),
-    pecas_atacadas_antes: describeAttacks(move.fenBefore, me),
-    pecas_atacadas_depois_do_lance_jogado: describeAttacks(move.fenAfter, me),
-    pecas_atacadas_depois_do_melhor_lance: best ? describeAttacks(chess.fen(), me) : null,
-    avaliacao_antes: describeScore(before.score, me),
-    avaliacao_depois: describeScore(after.score, me),
-    melhor_lance: best ?? null,
-    linha_do_melhor_lance: describeLine(move.fenBefore, before.line, me),
-    resposta_ao_lance_jogado: describeLine(move.fenAfter, after.line, me),
-    segundos_gastos: move.spent,
-    relogio_depois_segundos: move.clock,
+    move: moveLabel(ply, move.san),
+    played_by: who(move.color, me),
+    phase: PHASE_LABEL[move.phase],
+    judgment: judged.judgment ? JUDGMENT_LABEL[judged.judgment] : "no relevant error",
+    previous_move_by_other_side: moves[ply - 2]?.san ?? null,
+    pieces_before_move: piecesOf(move.fenBefore, me),
+    attacked_pieces_before: describeAttacks(move.fenBefore, me),
+    attacked_pieces_after_played_move: describeAttacks(move.fenAfter, me),
+    attacked_pieces_after_best_move: best ? describeAttacks(chess.fen(), me) : null,
+    evaluation_before: describeScore(before.score, me),
+    evaluation_after: describeScore(after.score, me),
+    best_move: best ?? null,
+    best_move_line: describeLine(move.fenBefore, before.line, me),
+    reply_to_played_move: describeLine(move.fenAfter, after.line, me),
+    seconds_spent: move.spent,
+    clock_after_seconds: move.clock,
   };
 }
 
@@ -132,18 +132,18 @@ function timeFacts(moves: GameMove[], timeControl: string, candidates: number[],
   const lowTime = base === null ? undefined : own.find((move) => (move.clock ?? base) < base * 0.1);
   const checkpoints = [10, 20, 30, 40].flatMap((number) => {
     const move = own.find((entry) => Math.ceil(entry.ply / 2) === number);
-    return move?.clock == null ? [] : [{ depois_do_lance: number, segundos_restantes: move.clock }];
+    return move?.clock == null ? [] : [{ after_move: number, seconds_left: move.clock }];
   });
   const longest = own.reduce((best, move) => ((move.spent ?? 0) > (best.spent ?? 0) ? move : best));
   return {
-    tempo_inicial_segundos: base,
-    seu_relogio: checkpoints,
-    media_por_lance: mean(spent),
-    media_nos_erros: mean(onErrors),
-    lance_mais_demorado: { lance: moveLabel(longest.ply, longest.san), segundos: longest.spent },
-    entrou_em_apuro_de_tempo_no_lance: lowTime ? Math.ceil(lowTime.ply / 2) : null,
-    relogio_final_seu: own.at(-1)?.clock ?? null,
-    relogio_final_adversario: moves.filter((move) => move.color !== me).at(-1)?.clock ?? null,
+    starting_seconds: base,
+    your_clock: checkpoints,
+    average_per_move: mean(spent),
+    average_on_errors: mean(onErrors),
+    longest_move: { move: moveLabel(longest.ply, longest.san), seconds: longest.spent },
+    time_trouble_from_move: lowTime ? Math.ceil(lowTime.ply / 2) : null,
+    your_final_clock: own.at(-1)?.clock ?? null,
+    opponent_final_clock: moves.filter((move) => move.color !== me).at(-1)?.clock ?? null,
   };
 }
 
@@ -151,18 +151,18 @@ function historyFacts(patterns: Patterns, lessons: Lesson[]) {
   if (!patterns.data) return null;
   const { acpl, blundersPerGame, mistakesPerGame, record, phases } = patterns.data;
   return {
-    partidas_analisadas: patterns.analyzedGames,
-    acpl_medio: acpl,
-    capivaradas_por_partida: blundersPerGame,
-    erros_por_partida: mistakesPerGame,
-    vitorias: record.wins,
-    empates: record.draws,
-    derrotas: record.losses,
-    por_fase: phases.map((entry) => ({
-      fase: PHASE_LABEL[entry.phase], lances: entry.moves, acpl: entry.acpl, capivaradas: entry.blunders,
+    analyzed_games: patterns.analyzedGames,
+    average_acpl: acpl,
+    blunders_per_game: blundersPerGame,
+    mistakes_per_game: mistakesPerGame,
+    wins: record.wins,
+    draws: record.draws,
+    losses: record.losses,
+    by_phase: phases.map((entry) => ({
+      phase: PHASE_LABEL[entry.phase], moves: entry.moves, acpl: entry.acpl, blunders: entry.blunders,
     })),
-    licoes_recentes: lessons.map((entry) => ({
-      licao: entry.lesson, tipos_de_erro: entry.moments.map((moment) => moment.category),
+    recent_lessons: lessons.map((entry) => ({
+      lesson: entry.lesson, error_types: entry.moments.map((moment) => moment.category),
     })),
   };
 }
@@ -171,11 +171,17 @@ function historyFacts(patterns: Patterns, lessons: Lesson[]) {
 function endingOf(termination: string | null): string {
   const text = termination?.toLowerCase() ?? "";
   const endings: [string, string][] = [
-    ["checkmate", "xeque-mate"], ["resignation", "abandono"], ["on time", "tempo"], ["stalemate", "afogamento"],
-    ["repetition", "repetição"], ["insufficient", "material insuficiente"], ["agreement", "acordo"],
-    ["abandoned", "desconexão"], ["50-move", "regra dos 50 lances"],
+    ["checkmate", "checkmate"], ["resignation", "resignation"], ["on time", "time"], ["stalemate", "stalemate"],
+    ["repetition", "repetition"], ["insufficient", "insufficient material"], ["agreement", "agreement"],
+    ["abandoned", "abandoned"], ["50-move", "50-move rule"],
   ];
-  return endings.find(([key]) => text.includes(key))?.[1] ?? "não informado";
+  return endings.find(([key]) => text.includes(key))?.[1] ?? "unknown";
+}
+
+/** Orders scores without the ten-pawn cap; any forced mate beats any centipawn score. */
+function rank(score: Score, me: Color): number {
+  if (score.type === "mate") return (score.winner === me ? 1 : -1) * (1_000_000 - score.moves);
+  return me === "w" ? score.cp : -score.cp;
 }
 
 export function buildContext(input: {
@@ -192,35 +198,35 @@ export function buildContext(input: {
   const theirs = me === "w" ? analysis.black : analysis.white;
   const best = analysis.evals.reduce(
     (top, entry, index) => {
-      const chances = winningChances(entry.score, me);
-      return chances > top.chances ? { chances, index } : top;
+      const value = rank(entry.score, me);
+      return value > top.value ? { value, index } : top;
     },
-    { chances: -2, index: 0 },
+    { value: -Infinity, index: 0 },
   );
   const bestEval = analysis.evals[best.index];
   return {
     candidates,
     context: {
-      partida: {
-        voce_jogou_de: me === "w" ? "brancas" : "pretas",
-        resultado: OUTCOME_LABEL[game.outcome],
-        terminou_por: endingOf(game.termination),
-        seu_rating: me === "w" ? game.whiteRating : game.blackRating,
-        rating_do_adversario: me === "w" ? game.blackRating : game.whiteRating,
-        abertura: game.opening,
-        sua_analise: mine,
-        analise_do_adversario: theirs,
-        sua_melhor_avaliacao: bestEval && {
-          avaliacao: describeScore(bestEval.score, me), depois_do_lance: Math.ceil(best.index / 2),
+      game: {
+        you_played: me === "w" ? "White" : "Black",
+        result: OUTCOME_LABEL[game.outcome],
+        ended_by: endingOf(game.termination),
+        your_rating: me === "w" ? game.whiteRating : game.blackRating,
+        opponent_rating: me === "w" ? game.blackRating : game.whiteRating,
+        opening: game.opening,
+        your_analysis: mine,
+        opponent_analysis: theirs,
+        your_best_evaluation: bestEval && {
+          evaluation: describeScore(bestEval.score, me), after_move: Math.ceil(best.index / 2),
         },
       },
-      lances: parsed.moves.map((move) => {
+      moves: parsed.moves.map((move) => {
         const entry = analysis.evals[move.ply];
         return `${moveLabel(move.ply, move.san)} [${entry ? describeScore(entry.score, me) : "?"}]`;
       }),
-      candidatos: candidates.map((ply) => momentFacts(parsed.moves, analysis, ply, me)),
-      tempo: timeFacts(parsed.moves, game.timeControl, candidates, me),
-      historico: historyFacts(patterns, recentLessons),
+      candidates: candidates.map((ply) => momentFacts(parsed.moves, analysis, ply, me)),
+      time: timeFacts(parsed.moves, game.timeControl, candidates, me),
+      history: historyFacts(patterns, recentLessons),
     },
   };
 }
