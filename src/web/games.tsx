@@ -126,7 +126,7 @@ export function GamesPage({ status, refresh }: { status: AppStatus; refresh: () 
                     ) : (
                       <td colSpan={3} class="muted center">
                         {status.analysis.current?.gameId === game.id
-                          ? "analisando…"
+                          ? "analyzing…"
                           : waiting.has(game.id) ? "queued" : "not analyzed"}
                       </td>
                     )}

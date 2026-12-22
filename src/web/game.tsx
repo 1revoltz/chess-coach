@@ -167,7 +167,7 @@ export function GamePage(props: { id: string; status: AppStatus; refresh: () => 
   );
 
   if (error) return <p class="notice error">{error}</p>;
-  if (!detail) return <p class="muted">Carregando…</p>;
+  if (!detail) return <p class="muted">Loading…</p>;
 
   const { game, moves, analysis } = detail;
   const move = moves[ply - 1];

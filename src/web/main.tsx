@@ -41,8 +41,8 @@ function Activity(props: { status: AppStatus; refresh: () => Promise<void>; home
       {home && !imported.running && !imported.error && imported.message && <p class="notice">{imported.message}</p>}
       {analysis.current && (
         <p class="notice">
-          Analisando com Stockfish: {Math.round((100 * analysis.current.done) / analysis.current.total)}%
-          {analysis.queued.length > 0 && ` · ${analysis.queued.length} na fila`}{" "}
+          Analyzing with Stockfish: {Math.round((100 * analysis.current.done) / analysis.current.total)}%
+          {analysis.queued.length > 0 && ` · ${analysis.queued.length} queued`}{" "}
           <progress max={analysis.current.total} value={analysis.current.done} />{" "}
           <button onClick={() => void api("POST", "/api/analysis/cancel").then(refresh)}>Stop</button>
         </p>
