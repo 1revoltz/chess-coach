@@ -1,0 +1,38 @@
+{
+  "name": "chess-coach",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local app that imports Chess.com games, analyzes them with Stockfish and explains mistakes with a coach.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "tsx watch --exclude data src/server/main.ts --dev",
+    "build": "tsc -p tsconfig.server.json && vite build",
+    "prestart": "npm run build",
+    "start": "node --disable-warning=ExperimentalWarning dist/server/server/main.js",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "cm-chessboard": "^8.15.8",
+    "preact": "^11.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

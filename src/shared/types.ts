@@ -1,0 +1,199 @@
+import type { Color, Judgment, Score } from "./score.js";
+
+export type Phase = "opening" | "middlegame" | "endgame";
+export type Outcome = "win" | "loss" | "draw";
+export type GameResult = "1-0" | "0-1" | "1/2-1/2";
+
+export interface GameSummary {
+  id: string;
+  source: "chesscom" | "sample";
+  url: string | null;
+  white: string;
+  black: string;
+  whiteRating: number | null;
+  blackRating: number | null;
+
+  result: GameResult;
+  myColor: Color;
+  outcome: Outcome;
+  endTime: number;
+  timeClass: string;
+  timeControl: string;
+  opening: string | null;
+  termination: string | null;
+  analysis: { myAcpl: number; myBlunders: number; myMistakes: number } | null;
+  hasLesson: boolean;
+}
+
+export interface GameMove {
+  ply: number;
+  color: Color;
+  san: string;
+  uci: string;
+  fenBefore: string;
+  fenAfter: string;
+  /** Seconds left after the move. */
+  clock: number | null;
+  /** Seconds spent on the move, increment included. */
+  spent: number | null;
+  phase: Phase;
+}
+
+export interface PositionEval {
+  score: Score;
+  bestUci: string | null;
+  /** Engine main line from this position, in SAN. */
+  line: string[];
+}
+
+export interface SideSummary {
+  acpl: number;
+  inaccuracies: number;
+  mistakes: number;
+  blunders: number;
+}
+
+export interface MoveJudgment {
+  ply: number;
+  judgment: Judgment | null;
+  cpLoss: number;
+  /** Drop in winning chances, 0 to 2. */
+  chanceLoss: number;
+}
+
+export interface Analysis {
+  engine: string;
+  depth: number;
+  createdAt: number;
+  /** One entry per position: `evals[0]` is the start, `evals[n]` is after ply n. */
+  evals: PositionEval[];
+  moves: MoveJudgment[];
+  white: SideSummary;
+  black: SideSummary;
+}
+
+export interface LessonMoment {
+  ply: number;
+  category: string;
+  explanation: string;
+  betterWhy: string;
+  checkQuestion: string;
+}
+
+export interface Lesson {
+  model: string;
+  simulated: boolean;
+  createdAt: number;
+  summary: string;
+  moments: LessonMoment[];
+  timeUsage: string | null;
+  lesson: string;
+  puzzleTheme: string;
+  /** Moves the coach mentioned that are not in the game or in the engine lines. */
+  unverifiedMoves: string[];
+}
+
+export interface CoachMessage {
+  role: "user" | "coach";
+  text: string;
+  createdAt: number;
+  unverifiedMoves: string[];
+}
+
+export interface GameDetail {
+  game: GameSummary;
+  startFen: string;
+  moves: GameMove[];
+  analysis: Analysis | null;
+  lesson: Lesson | null;
+  messages: CoachMessage[];
+  coachBusy: boolean;
+}
+
+export interface ImportStatus {
+  running: boolean;
+  monthsDone: number;
+  monthsTotal: number;
+  newGames: number;
+  skipped: number;
+  message: string | null;
+  error: string | null;
+}
+
+export interface AnalysisStatus {
+  current: { gameId: string; done: number; total: number } | null;
+  queued: string[];
+  error: string | null;
+}
+
+export interface Settings {
+  username: string;
+  depth: number;
+  coachModel: string;
+}
+
+export interface AppStatus {
+  settings: Settings;
+  engine: { found: boolean; path: string | null };
+  coach: { found: boolean; path: string | null; simulated: boolean };
+  usingSamples: boolean;
+  import: ImportStatus;
+  analysis: AnalysisStatus;
+}
+
+export interface PatternBucket {
+  key: string;
+  games: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  acpl: number;
+  blundersPerGame: number;
+}
+
+export interface PatternPoint {
+  gameId: string;
+  endTime: number;
+  opponent: string;
+  outcome: Outcome;
+  acpl: number;
+  blunders: number;
+}
+
+export interface Patterns {
+  minimumGames: number;
+  analyzedGames: number;
+  /** Null until there are enough analyzed games to talk about patterns. */
+  data: {
+    acpl: number;
+    blundersPerGame: number;
+    mistakesPerGame: number;
+    record: { wins: number; draws: number; losses: number };
+    recent: PatternPoint[];
+    phases: { phase: Phase; moves: number; acpl: number; blunders: number; mistakes: number }[];
+    openings: PatternBucket[];
+  } | null;
+}
+
+export interface TrainingPosition {
+  gameId: string;
+  ply: number;
+  fen: string;
+  color: Color;
+  playedSan: string;
+  judgment: Judgment;
+  opponent: string;
+  endTime: number;
+  dueCount: number;
+  totalCount: number;
+}
+
+export interface TrainingResult {
+  correct: boolean;
+  /** Same as the engine choice, or good enough by the same thresholds. */
+  exact: boolean;
+  bestSan: string;
+  line: string[];
+  attemptSan: string;
+  attemptScore: Score | null;
+}

@@ -1,0 +1,235 @@
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import path from "node:path";
+import { z } from "zod";
+import type { AppStatus, GameDetail, GameSummary, Patterns } from "../shared/types.js";
+import { exportBackup, importBackup } from "./backup.js";
+import { ChessComClient, USERNAME_PATTERN } from "./chesscom.js";
+import { Coach } from "./coach/service.js";
+import { type Config, ROOT } from "./config.js";
+import { SAMPLE_USER, Store, type StoredGame, toSummary } from "./db.js";
+import { AppError, errorMessage } from "./errors.js";
+import { annotatedPgn } from "./export.js";
+import { assertLocalRequest, readJsonBody, sendFile, sendJson } from "./http.js";
+import { Importer } from "./importer.js";
+import { computePatterns } from "./patterns.js";
+import { parseGame } from "./pgn.js";
+import { AnalysisQueue } from "./queue.js";
+import { Trainer } from "./training.js";
+
+const SMALL_BODY = 64 * 1024;
+const BACKUP_BODY = 200 * 1024 * 1024;
+/** Games analyzed automatically after an import; the rest waits for a click. */
+const AUTO_ANALYZE = 10;
+
+const settingsSchema = z.object({
+  username: z.string().trim().regex(USERNAME_PATTERN).optional(),
+  depth: z.number().int().min(8).max(24).optional(),
+  coachModel: z.string().trim().regex(/^[A-Za-z0-9][\w.[\]-]{0,79}$/).optional(),
+});
+const questionSchema = z.object({
+  question: z.string().trim().min(1).max(2000),
+  ply: z.number().int().min(1).max(2000).nullish(),
+});
+const attemptSchema = z.object({
+  gameId: z.string().max(64),
+  ply: z.number().int().min(1).max(2000),
+  uci: z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/),
+});
+const batchSchema = z.object({ limit: z.number().int().min(1).max(500) });
+
+export interface AppOptions {
+  config: Config;
+  store: Store;
+  client?: ChessComClient;
+  /** Serves the interface in development instead of `dist/web`. */
+  webHandler?: (request: IncomingMessage, response: ServerResponse) => void;
+}
+
+type Handler = (context: { params: string[]; body: unknown }) => unknown;
+
+function parseBody<T>(schema: z.ZodType<T>, body: unknown): T {
+  const result = schema.safeParse(body);
+  if (!result.success) throw new AppError("invalid", "Valor inválido. Confira os campos.", 400);
+  return result.data;
+}
+
+export class App {
+  readonly server: Server;
+  readonly queue: AnalysisQueue;
+  readonly importer: Importer;
+  private readonly coach: Coach;
+  private readonly trainer: Trainer;
+  private readonly config: Config;
+  private readonly store: Store;
+  private readonly routes: [method: string, pattern: RegExp, handler: Handler, maxBody?: number][];
+
+  constructor(private readonly options: AppOptions) {
+    const { config, store } = options;
+    this.config = config;
+    this.store = store;
+    this.queue = new AnalysisQueue(store, config);
+    this.coach = new Coach(store, config);
+    this.trainer = new Trainer(store, config);
+    this.importer = new Importer(
+      store,
+      options.client ?? new ChessComClient({ userAgent: config.userAgent }),
+      (username) => this.queue.add(store.unanalyzed(username, AUTO_ANALYZE)),
+    );
+    this.routes = this.buildRoutes();
+    this.server = createServer((request, response) => {
+      this.handle(request, response).catch((error: unknown) => {
+        if (!(error instanceof AppError)) console.error(error);
+        if (response.headersSent) return response.destroy();
+        sendJson(response, error instanceof AppError ? error.status : 500, {
+          error: { code: error instanceof AppError ? error.code : "internal", message: errorMessage(error) },
+        });
+      });
+    });
+  }
+
+  listen(): Promise<number> {
+    return new Promise((resolve, reject) => {
+      this.server.once("error", reject);
+      this.server.listen(this.config.port, "127.0.0.1", () => resolve(this.port()));
+    });
+  }
+
+  async close() {
+    this.queue.cancel();
+    await this.queue.idle();
+    this.server.closeAllConnections();
+    await new Promise((resolve) => this.server.close(resolve));
+  }
+
+  private port(): number {
+    const address = this.server.address();
+    return typeof address === "object" && address ? address.port : this.config.port;
+  }
+
+  private async handle(request: IncomingMessage, response: ServerResponse) {
+    assertLocalRequest(request, this.port());
+    const url = new URL(request.url ?? "/", "http://localhost");
+    if (!url.pathname.startsWith("/api/")) return this.serveWeb(request, response, url.pathname);
+    for (const [method, pattern, handler, maxBody] of this.routes) {
+      const match = url.pathname.match(pattern);
+      if (!match || method !== request.method) continue;
+      const body = method === "GET" ? {} : await readJsonBody(request, maxBody ?? SMALL_BODY);
+      return sendJson(response, 200, (await handler({ params: match.slice(1), body })) ?? { ok: true });
+    }
+    throw new AppError("not_found", "Endereço não encontrado.", 404);
+  }
+
+  private async serveWeb(request: IncomingMessage, response: ServerResponse, pathname: string) {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      throw new AppError("not_found", "Endereço não encontrado.", 404);
+    }
+    const boardPrefix = "/board-assets/";
+    if (pathname.startsWith(boardPrefix)) {
+      const root = path.join(ROOT, "node_modules", "cm-chessboard", "assets");
+      if (await sendFile(response, root, pathname.slice(boardPrefix.length))) return;
+    } else if (this.options.webHandler) {
+      return this.options.webHandler(request, response);
+    } else if (await sendFile(response, path.join(ROOT, "dist", "web"), pathname === "/" ? "index.html" : pathname)) {
+      return;
+    }
+    throw new AppError("not_found", "Arquivo não encontrado. Você rodou npm run build?", 404);
+  }
+
+  private buildRoutes(): typeof this.routes {
+    const id = "([\\w-]{1,64})";
+    return [
+      ["GET", /^\/api\/status$/, () => this.status()],
+      ["PUT", /^\/api\/settings$/, ({ body }) => {
+        this.store.saveSettings(parseBody(settingsSchema, body));
+        return this.status();
+      }],
+      ["POST", /^\/api\/import$/, () => {
+        if (!this.store.settings().username) {
+          throw new AppError("no_username", "Informe seu usuário do Chess.com primeiro.", 400);
+        }
+        void this.importer.run();
+        return this.status();
+      }],
+      ["GET", /^\/api\/games$/, () => this.games()],
+      ["GET", new RegExp(`^/api/games/${id}$`), ({ params }) => this.detail(params[0] ?? "")],
+      ["POST", new RegExp(`^/api/games/${id}/analyze$`), ({ params }) => {
+        this.queue.add([this.game(params[0] ?? "").id], { first: true });
+        return this.status();
+      }],
+      ["GET", new RegExp(`^/api/games/${id}/pgn$`), ({ params }) => {
+        const game = this.game(params[0] ?? "");
+        const analysis = this.store.analysis(game.id);
+        if (!analysis) throw new AppError("not_analyzed", "Analise a partida antes de copiar.", 409);
+        return { pgn: annotatedPgn(game, parseGame(game.pgn, game.timeControl), analysis) };
+      }],
+      ["POST", new RegExp(`^/api/games/${id}/coach$`), ({ params }) => this.coach.createLesson(this.game(params[0] ?? ""))],
+      ["POST", new RegExp(`^/api/games/${id}/coach/messages$`), ({ params, body }) => {
+        const { question, ply } = parseBody(questionSchema, body);
+        return this.coach.reply(this.game(params[0] ?? ""), question, ply ?? null);
+      }],
+      ["POST", /^\/api\/analysis$/, ({ body }) => {
+        const { limit } = parseBody(batchSchema, body);
+        this.queue.add(this.store.unanalyzed(this.store.activeUser(), limit));
+        return this.status();
+      }],
+      ["POST", /^\/api\/analysis\/cancel$/, () => {
+        this.queue.cancel();
+        return this.status();
+      }],
+      ["GET", /^\/api\/patterns$/, () => this.patterns()],
+      ["GET", /^\/api\/training$/, () => this.trainer.next()],
+      ["POST", /^\/api\/training$/, ({ body }) => {
+        const { gameId, ply, uci } = parseBody(attemptSchema, body);
+        return this.trainer.check(gameId, ply, uci);
+      }],
+      ["GET", /^\/api\/backup$/, () => exportBackup(this.store)],
+      ["POST", /^\/api\/backup$/, ({ body }) => importBackup(this.store, body), BACKUP_BODY],
+    ];
+  }
+
+  private game(id: string): StoredGame {
+    const game = this.store.game(id);
+    if (!game) throw new AppError("not_found", "Partida não encontrada.", 404);
+    return game;
+  }
+
+  private status(): AppStatus {
+    const engine = this.config.resolveEngine();
+    const coach = this.config.resolveClaude();
+    return {
+      settings: this.store.settings(),
+      engine: { found: engine !== null, path: engine?.display ?? null },
+      coach: { found: coach !== null, path: coach?.display ?? null, simulated: this.config.simulatedCoach },
+      usingSamples: this.store.activeUser() === SAMPLE_USER,
+      import: this.importer.status,
+      analysis: this.queue.status(),
+    };
+  }
+
+  private patterns(): Patterns {
+    const games = this.store.games(this.store.activeUser());
+    return computePatterns(games.flatMap(({ game, analysis }) => (analysis ? [{ game, analysis }] : [])));
+  }
+
+  private games(): GameSummary[] {
+    return this.store
+      .games(this.store.activeUser())
+      .map(({ game, analysis, hasLesson }) => toSummary(game, analysis, hasLesson));
+  }
+
+  private detail(id: string): GameDetail {
+    const game = this.game(id);
+    const analysis = this.store.analysis(id);
+    const lesson = this.store.lesson(id);
+    const { startFen, moves } = parseGame(game.pgn, game.timeControl);
+    return {
+      game: toSummary(game, analysis, lesson !== null),
+      startFen,
+      moves,
+      analysis,
+      lesson: lesson?.lesson ?? null,
+      messages: this.store.messages(id),
+      coachBusy: this.coach.isBusy(id),
+    };
+  }
+}

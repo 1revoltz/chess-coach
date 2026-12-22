@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Enables the test that uses a real engine; elsewhere it is skipped.
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y stockfish
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
