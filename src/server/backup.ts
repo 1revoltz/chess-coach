@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { DecisivePhase, MainError } from "../shared/labels.js";
 import { DECISIVE_PHASES, MAIN_ERRORS } from "../shared/labels.js";
+import { MAX_GUESSES } from "../shared/guesses.js";
 import { type StoredGame, type Store, SAMPLE_USER } from "./db.js";
 import { AppError } from "./errors.js";
 import { parseGame } from "./pgn.js";
@@ -48,6 +49,7 @@ const review = z.object({
   progress: z.string().nullable(), focus: z.string(), goal: z.string(), puzzleThemes: z.array(z.string()),
   unverifiedMoves: z.array(z.string()),
 });
+const guess = z.object({ createdAt: z.number().int(), plies: z.array(z.number().int()).max(MAX_GUESSES) });
 const game = z.object({
   id: z.string().regex(/^[\w-]{1,64}$/),
   username: z.string().regex(/^[a-z0-9_-]{2,50}$/),
@@ -69,6 +71,8 @@ const backup = z.object({
     game,
     analysis: analysis.nullable(),
     lesson: lesson.nullable(),
+    // Missing in backups made before guesses existed.
+    guess: guess.nullable().default(null),
     messages: z.array(message),
     training: z.array(z.object({
       ply: z.number().int().min(1), box: z.number().int().min(0).max(10), dueAt: z.number().int(),
@@ -94,6 +98,7 @@ export function exportBackup(store: Store): z.input<typeof backup> {
         game: rest,
         analysis: entry.analysis,
         lesson: store.lesson(entry.game.id)?.lesson ?? null,
+        guess: store.guess(entry.game.id),
         messages: store.messages(entry.game.id),
         training: (training.get(entry.game.id) ?? []).map(({ ply, box, dueAt }) => ({ ply, box, dueAt })),
       };
@@ -108,11 +113,12 @@ function assertConsistent(entry: Backup["games"][number]) {
   } catch {
     plies = 0;
   }
-  const { analysis: data, lesson: saved, training } = entry;
+  const { analysis: data, lesson: saved, training, guess: marked } = entry;
   const valid =
     plies > 0 &&
     (!data || (data.evals.length === plies + 1 && data.moves.length === plies && data.moves.every((move, i) => move.ply === i + 1))) &&
-    [...(saved?.moments ?? []), ...training].every(({ ply }) => ply >= 1 && ply <= plies);
+    [...(saved?.moments ?? []), ...training].every(({ ply }) => ply >= 1 && ply <= plies) &&
+    (marked?.plies ?? []).every((ply) => ply >= 1 && ply <= plies);
   if (!valid) throw new AppError("bad_backup", `The backup has an inconsistent game (${entry.game.id}).`, 400);
 }
 
@@ -141,6 +147,7 @@ export function importBackup(store: Store, input: unknown): {
         for (const item of entry.messages) store.addMessage(id, item);
         counts.lessons++;
       }
+      if (entry.guess) store.addGuess(id, entry.guess);
       for (const row of entry.training) {
         if (!trained.has(`${id}/${row.ply}`)) store.saveTraining({ gameId: id, ...row });
       }

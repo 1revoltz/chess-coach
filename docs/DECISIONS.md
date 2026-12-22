@@ -115,3 +115,12 @@ Choices made while building without someone to ask. Newest stage last.
   a player whose fast moves were no worse than the slow ones.
 - An opening is called weak from three games on and only if its ACPL is above the player's average.
 - The previous focus is sent along, so the next review can follow up on it. Sample games are never reviewed.
+
+## Think first
+
+- The analysis is hidden by the interface only; the API still returns it. The goal is a habit, not secrecy.
+- Games that already have a lesson open as before, because the lesson gave the answers away.
+- A guess is saved once and cannot be redone, so it always means "before seeing the analysis". Skipping is
+  saved as an empty guess and the coach is not told about it.
+- Errors are mistakes and blunders, as in the rest of the app. A marked inaccuracy gets its own line instead
+  of counting as right or wrong.

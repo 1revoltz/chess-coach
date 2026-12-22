@@ -190,7 +190,7 @@ describe("review storage", () => {
     const file = path.join(temp.dir, "old.sqlite");
     let store = new Store(file);
     store.saveSettings({ username: "me_player" });
-    store.db.exec("DROP TABLE reviews; PRAGMA user_version = 1;");
+    store.db.exec("DROP TABLE reviews; DROP TABLE guesses; PRAGMA user_version = 1;");
     store.close();
     store = new Store(file);
     expect(store.settings().username).toBe("me_player");

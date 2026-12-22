@@ -105,11 +105,18 @@ export interface CoachMessage {
   unverifiedMoves: string[];
 }
 
+/** Moves the player marked as errors before seeing the analysis. Empty when they skipped. */
+export interface Guess {
+  createdAt: number;
+  plies: number[];
+}
+
 export interface GameDetail {
   game: GameSummary;
   startFen: string;
   moves: GameMove[];
   analysis: Analysis | null;
+  guess: Guess | null;
   lesson: Lesson | null;
   messages: CoachMessage[];
   coachBusy: boolean;
@@ -136,6 +143,8 @@ export interface Settings {
   depth: number;
   coachModel: string;
   coachLanguage: keyof typeof COACH_LANGUAGES;
+  /** Hides a new analysis until the player marks their own errors. */
+  guessFirst: boolean;
 }
 
 export interface AppStatus {

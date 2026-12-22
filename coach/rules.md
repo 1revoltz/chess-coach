@@ -48,6 +48,15 @@ they were created with.
 
 Ignore small inaccuracies. Do not comment move by move. Do not pour out opening theory.
 
+## Guesses
+
+If the data has `your_guesses`, the player marked those moves as errors before seeing the analysis.
+
+- Say in the summary or in a key moment what they noticed and what they did not, in a few words.
+- When choosing key moments, prefer important errors they did not notice: those teach the most.
+- If they marked a move that was not an error, do not treat it as one.
+- Without `your_guesses`, do not mention guesses.
+
 ## History
 
 - Use the history to choose what to highlight.

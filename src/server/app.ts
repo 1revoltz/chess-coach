@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import path from "node:path";
 import { z } from "zod";
+import { MAX_GUESSES } from "../shared/guesses.js";
 import type { AppStatus, GameDetail, GameSummary, Patterns } from "../shared/types.js";
 import { exportBackup, importBackup } from "./backup.js";
 import { ChessComClient, USERNAME_PATTERN } from "./chesscom.js";
@@ -27,6 +28,7 @@ const settingsSchema = z.object({
   depth: z.number().int().min(8).max(24).optional(),
   coachModel: z.string().trim().regex(/^[A-Za-z0-9][\w.[\]-]{0,79}$/).optional(),
   coachLanguage: z.enum(["en", "pt-BR"]).optional(),
+  guessFirst: z.boolean().optional(),
 });
 const questionSchema = z.object({
   question: z.string().trim().min(1).max(2000),
@@ -37,6 +39,7 @@ const attemptSchema = z.object({
   ply: z.number().int().min(1).max(2000),
   uci: z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/),
 });
+const guessSchema = z.object({ plies: z.array(z.number().int().min(1).max(2000)).max(MAX_GUESSES) });
 const batchSchema = z.object({ limit: z.number().int().min(1).max(500) });
 
 export interface AppOptions {
@@ -166,6 +169,8 @@ export class App {
         if (!analysis) throw new AppError("not_analyzed", "Analyze the game before copying it.", 409);
         return { pgn: annotatedPgn(game, parseGame(game.pgn, game.timeControl), analysis) };
       }],
+      ["POST", new RegExp(`^/api/games/${id}/guess$`), ({ params, body }) =>
+        this.guess(this.game(params[0] ?? ""), parseBody(guessSchema, body).plies)],
       ["POST", new RegExp(`^/api/games/${id}/coach$`), ({ params }) => this.coach.createLesson(this.game(params[0] ?? ""))],
       ["POST", new RegExp(`^/api/games/${id}/coach/messages$`), ({ params, body }) => {
         const { question, ply } = parseBody(questionSchema, body);
@@ -203,6 +208,18 @@ export class App {
     return game;
   }
 
+  private guess(game: StoredGame, input: number[]) {
+    if (!this.store.analysis(game.id)) throw new AppError("not_analyzed", "This game has not been analyzed yet.", 409);
+    const plies = [...new Set(input)].sort((a, b) => a - b);
+    const { moves } = parseGame(game.pgn, game.timeControl);
+    if (!plies.every((ply) => moves[ply - 1]?.color === game.myColor)) {
+      throw new AppError("invalid", "Only your own moves can be marked.", 400);
+    }
+    if (!this.store.addGuess(game.id, { createdAt: Date.now(), plies })) {
+      throw new AppError("already_guessed", "This game already has your guesses. Reload the page.", 409);
+    }
+  }
+
   private status(): AppStatus {
     const engine = this.config.resolveEngine();
     const coach = this.config.resolveClaude();
@@ -237,6 +254,7 @@ export class App {
       startFen,
       moves,
       analysis,
+      guess: this.store.guess(id),
       lesson: lesson?.lesson ?? null,
       messages: this.store.messages(id),
       coachBusy: this.coach.isBusy(id),

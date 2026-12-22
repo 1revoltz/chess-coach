@@ -5,6 +5,7 @@ import type { AppStatus, GameDetail, GameMove, SideSummary } from "../shared/typ
 import { api, messageOf, useData } from "./api.js";
 import { Board, type BoardArrow } from "./board.js";
 import { CoachPanel } from "./coach.js";
+import { GuessCard, GuessReport } from "./guess.js";
 import { EvalChart, TimeChart } from "./charts.js";
 import { formatClockShort, formatDate, formatSeconds, formatTimeClass } from "./format.js";
 
@@ -51,8 +52,8 @@ function CopyButton({ gameId }: { gameId: string }) {
   );
 }
 
-function MoveList(props: { detail: GameDetail; ply: number; onSelect: (ply: number) => void }) {
-  const { detail, ply, onSelect } = props;
+function MoveList(props: { detail: GameDetail; ply: number; marked: number[]; onSelect: (ply: number) => void }) {
+  const { detail, ply, marked, onSelect } = props;
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const container = list.current;
@@ -74,7 +75,7 @@ function MoveList(props: { detail: GameDetail; ply: number; onSelect: (ply: numb
         title={judgment ? JUDGMENT_LABEL[judgment] : undefined}
         onClick={() => onSelect(move.ply)}
       >
-        <b>{move.san}{judgment ? JUDGMENT_NAG[judgment] : ""}</b>
+        <b>{move.san}{judgment ? JUDGMENT_NAG[judgment] : ""}{marked.includes(move.ply) ? " ⚑" : ""}</b>
         <small>
           {entry ? formatScore(entry.score) : ""}
           {move.spent !== null ? ` · ${Math.round(move.spent)}s` : ""}
@@ -130,7 +131,11 @@ export function GamePage(props: { id: string; status: AppStatus; refresh: () => 
   const { id, status, refresh } = props;
   const progress = status.analysis.current?.gameId === id ? status.analysis.current : null;
   const queued = status.analysis.queued.includes(id);
-  const { data: detail, error, reload } = useData<GameDetail>(`/api/games/${id}`, progress !== null || queued);
+  const { data, error, reload } = useData<GameDetail>(`/api/games/${id}`, progress !== null || queued);
+  // A lesson already gave the answers away, so there is nothing left to guess.
+  const guessing = Boolean(status.settings.guessFirst && data?.analysis && !data.guess && !data.lesson);
+  const detail = useMemo(() => (guessing && data ? { ...data, analysis: null } : data), [data, guessing]);
+  const [marked, setMarked] = useState<number[]>([]);
   const [ply, setPly] = useState(0);
   const [before, setBefore] = useState(false);
   const [flipped, setFlipped] = useState(false);
@@ -243,7 +248,16 @@ export function GamePage(props: { id: string; status: AppStatus; refresh: () => 
           )}
         </div>
         <div class="side-column">
-          {!analysis && (
+          {guessing && (
+            <GuessCard
+              detail={detail} ply={ply} marked={marked} onSelect={select} onDone={reload}
+              onToggle={(target) => setMarked(
+                marked.includes(target) ? marked.filter((entry) => entry !== target) : [...marked, target].sort((a, b) => a - b),
+              )}
+            />
+          )}
+          <GuessReport detail={detail} onSelect={(target) => select(target, true)} />
+          {!analysis && !guessing && (
             <div class="card">
               {progress ? (
                 <>
@@ -262,7 +276,7 @@ export function GamePage(props: { id: string; status: AppStatus; refresh: () => 
           {analysis && <EvalChart analysis={analysis} moves={moves} myColor={game.myColor} ply={ply} onSelect={select} />}
           <TimeChart moves={moves} myColor={game.myColor} ply={ply} onSelect={select} />
           <div class="columns">
-            <MoveList detail={detail} ply={ply} onSelect={select} />
+            <MoveList detail={detail} ply={ply} marked={detail.guess?.plies ?? (guessing ? marked : [])} onSelect={select} />
             <div>
               <Stats detail={detail} />
               {analysis && (
@@ -276,16 +290,18 @@ export function GamePage(props: { id: string; status: AppStatus; refresh: () => 
           </div>
         </div>
       </div>
-      <CoachPanel
-        detail={detail}
-        status={status}
-        ply={ply}
-        reload={reload}
-        onSelect={(target) => {
-          select(target, true);
-          document.querySelector(".review")?.scrollIntoView({ behavior: "smooth" });
-        }}
-      />
+      {!guessing && (
+        <CoachPanel
+          detail={detail}
+          status={status}
+          ply={ply}
+          reload={reload}
+          onSelect={(target) => {
+            select(target, true);
+            document.querySelector(".review")?.scrollIntoView({ behavior: "smooth" });
+          }}
+        />
+      )}
     </section>
   );
 }

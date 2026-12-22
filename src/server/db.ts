@@ -2,7 +2,9 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { Color } from "../shared/score.js";
-import type { Analysis, CoachMessage, GameResult, GameSummary, Lesson, Outcome, Review, Settings } from "../shared/types.js";
+import type {
+  Analysis, CoachMessage, GameResult, GameSummary, Guess, Lesson, Outcome, Review, Settings,
+} from "../shared/types.js";
 
 export interface StoredGame {
   id: string;
@@ -77,6 +79,9 @@ const MIGRATIONS = [
      username TEXT NOT NULL, created_at INTEGER NOT NULL, data TEXT NOT NULL,
      PRIMARY KEY (username, created_at)
    ) STRICT;`,
+  `CREATE TABLE guesses (
+     game_id TEXT PRIMARY KEY REFERENCES games(id) ON DELETE CASCADE, data TEXT NOT NULL
+   ) STRICT;`,
 ];
 
 type Row = Record<string, string | number | null>;
@@ -150,6 +155,7 @@ export class Store {
       depth: Number(saved.depth ?? 16),
       coachModel: saved.coachModel ?? "sonnet",
       coachLanguage: saved.coachLanguage === "pt-BR" ? "pt-BR" : "en",
+      guessFirst: saved.guessFirst !== "false",
     };
   }
 
@@ -304,6 +310,21 @@ export class Store {
 
   addMessage(gameId: string, message: CoachMessage) {
     this.db.prepare("INSERT INTO messages (game_id, data) VALUES (?, ?)").run(gameId, JSON.stringify(message));
+  }
+
+  // Guesses
+
+  guess(gameId: string): Guess | null {
+    const row = this.db.prepare("SELECT data FROM guesses WHERE game_id = ?").get(gameId) as Row | undefined;
+    return row ? (JSON.parse(row.data as string) as Guess) : null;
+  }
+
+  /** Returns false when the game already has one: it only counts before seeing the analysis. */
+  addGuess(gameId: string, guess: Guess): boolean {
+    const result = this.db
+      .prepare("INSERT INTO guesses (game_id, data) VALUES (?, ?) ON CONFLICT DO NOTHING")
+      .run(gameId, JSON.stringify(guess));
+    return result.changes > 0;
   }
 
   // Reviews
