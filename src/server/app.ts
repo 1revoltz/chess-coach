@@ -1,7 +1,8 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import path from "node:path";
 import { z } from "zod";
-import type { AppStatus, GameDetail, GameSummary } from "../shared/types.js";
+import type { AppStatus, GameDetail, GameSummary, Patterns } from "../shared/types.js";
+import { exportBackup, importBackup } from "./backup.js";
 import { ChessComClient, USERNAME_PATTERN } from "./chesscom.js";
 import { Coach } from "./coach/service.js";
 import { type Config, ROOT } from "./config.js";
@@ -10,10 +11,13 @@ import { AppError, errorMessage } from "./errors.js";
 import { annotatedPgn } from "./export.js";
 import { assertLocalRequest, readJsonBody, sendFile, sendJson } from "./http.js";
 import { Importer } from "./importer.js";
+import { computePatterns } from "./patterns.js";
 import { parseGame } from "./pgn.js";
 import { AnalysisQueue } from "./queue.js";
+import { Trainer } from "./training.js";
 
 const SMALL_BODY = 64 * 1024;
+const BACKUP_BODY = 200 * 1024 * 1024;
 /** Games analyzed automatically after an import; the rest waits for a click. */
 const AUTO_ANALYZE = 10;
 
@@ -25,6 +29,11 @@ const settingsSchema = z.object({
 const questionSchema = z.object({
   question: z.string().trim().min(1).max(2000),
   ply: z.number().int().min(1).max(2000).nullish(),
+});
+const attemptSchema = z.object({
+  gameId: z.string().max(64),
+  ply: z.number().int().min(1).max(2000),
+  uci: z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/),
 });
 const batchSchema = z.object({ limit: z.number().int().min(1).max(500) });
 
@@ -49,6 +58,7 @@ export class App {
   readonly queue: AnalysisQueue;
   readonly importer: Importer;
   private readonly coach: Coach;
+  private readonly trainer: Trainer;
   private readonly config: Config;
   private readonly store: Store;
   private readonly routes: [method: string, pattern: RegExp, handler: Handler, maxBody?: number][];
@@ -59,6 +69,7 @@ export class App {
     this.store = store;
     this.queue = new AnalysisQueue(store, config);
     this.coach = new Coach(store, config);
+    this.trainer = new Trainer(store, config);
     this.importer = new Importer(
       store,
       options.client ?? new ChessComClient({ userAgent: config.userAgent }),
@@ -165,6 +176,14 @@ export class App {
         this.queue.cancel();
         return this.status();
       }],
+      ["GET", /^\/api\/patterns$/, () => this.patterns()],
+      ["GET", /^\/api\/training$/, () => this.trainer.next()],
+      ["POST", /^\/api\/training$/, ({ body }) => {
+        const { gameId, ply, uci } = parseBody(attemptSchema, body);
+        return this.trainer.check(gameId, ply, uci);
+      }],
+      ["GET", /^\/api\/backup$/, () => exportBackup(this.store)],
+      ["POST", /^\/api\/backup$/, ({ body }) => importBackup(this.store, body), BACKUP_BODY],
     ];
   }
 
@@ -185,6 +204,11 @@ export class App {
       import: this.importer.status,
       analysis: this.queue.status(),
     };
+  }
+
+  private patterns(): Patterns {
+    const games = this.store.games(this.store.activeUser());
+    return computePatterns(games.flatMap(({ game, analysis }) => (analysis ? [{ game, analysis }] : [])));
   }
 
   private games(): GameSummary[] {

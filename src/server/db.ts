@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { Color } from "../shared/score.js";
-import type { Analysis, CoachMessage, GameSummary, Lesson, Outcome, Settings } from "../shared/types.js";
+import type { Analysis, CoachMessage, GameResult, GameSummary, Lesson, Outcome, Settings } from "../shared/types.js";
 
 export interface StoredGame {
   id: string;
@@ -15,7 +15,7 @@ export interface StoredGame {
   black: string;
   whiteRating: number | null;
   blackRating: number | null;
-  result: string;
+  result: GameResult;
   myColor: Color;
   outcome: Outcome;
   endTime: number;
@@ -87,7 +87,7 @@ const toGame = (row: Row): StoredGame => ({
   black: row.black as string,
   whiteRating: row.white_rating as number | null,
   blackRating: row.black_rating as number | null,
-  result: row.result as string,
+  result: row.result as GameResult,
   myColor: row.my_color as Color,
   outcome: row.outcome as Outcome,
   endTime: row.end_time as number,
@@ -275,13 +275,17 @@ export class Store {
   }
 
   /** Saves a new lesson and drops the conversation about the previous one. */
-  saveLesson({ gameId, sessionId, lesson }: StoredLesson) {
+  saveLesson(stored: StoredLesson) {
     this.transaction(() => {
-      this.db.prepare("DELETE FROM lessons WHERE game_id = ?").run(gameId);
-      this.db
-        .prepare("INSERT INTO lessons (game_id, session_id, data) VALUES (?, ?, ?)")
-        .run(gameId, sessionId, JSON.stringify(lesson));
+      this.db.prepare("DELETE FROM lessons WHERE game_id = ?").run(stored.gameId);
+      this.insertLesson(stored);
     });
+  }
+
+  insertLesson({ gameId, sessionId, lesson }: StoredLesson) {
+    this.db
+      .prepare("INSERT INTO lessons (game_id, session_id, data) VALUES (?, ?, ?)")
+      .run(gameId, sessionId, JSON.stringify(lesson));
   }
 
   setSession(gameId: string, sessionId: string) {

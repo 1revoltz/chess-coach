@@ -2,6 +2,7 @@ import type { Color, Judgment, Score } from "./score.js";
 
 export type Phase = "opening" | "middlegame" | "endgame";
 export type Outcome = "win" | "loss" | "draw";
+export type GameResult = "1-0" | "0-1" | "1/2-1/2";
 
 export interface GameSummary {
   id: string;
@@ -11,8 +12,8 @@ export interface GameSummary {
   black: string;
   whiteRating: number | null;
   blackRating: number | null;
-  /** PGN result: 1-0, 0-1 or 1/2-1/2. */
-  result: string;
+
+  result: GameResult;
   myColor: Color;
   outcome: Outcome;
   endTime: number;
