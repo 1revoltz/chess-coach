@@ -13,6 +13,8 @@ mistakes with an AI coach powered by Claude Code. The coach can write in English
 - **Coach:** one lesson per game, with up to three key moments, a question to ask yourself for each,
   clock usage, one takeaway and a Lichess puzzle theme. You can ask follow-up questions.
 - **Copy for the coach:** the annotated PGN with evaluations, clocks, best moves and a summary.
+- **Log:** one row per analyzed game, like a spreadsheet, with the decisive phase, main error and lesson from the
+  coach. Exports to CSV.
 - **Training** with the positions of your own mistakes, repeated over the following days.
 - **Patterns:** ACPL, blunders, game phases and openings, from five analyzed games on.
 - **Backup** to JSON and back.

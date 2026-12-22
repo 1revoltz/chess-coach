@@ -161,3 +161,11 @@ table { border-collapse: collapse; }
 .meter { min-width: 180px; }
 .meter span { display: inline-block; width: 2.6rem; font-variant-numeric: tabular-nums; }
 .meter i { display: inline-block; height: 10px; border-radius: 0 4px 4px 0; background: var(--blue); vertical-align: middle; }
+.button { border: 1px solid var(--axis); border-radius: 7px; padding: .35rem .8rem; background: var(--surface); color: inherit; text-decoration: none; }
+.button:hover { border-color: var(--blue); }
+/* Fifteen columns: use the whole window, and give the lesson whatever is left. */
+main:has(.log) { max-width: 1800px; }
+.log { font-size: .85rem; }
+.log th, .log td { padding: .4rem .4rem; vertical-align: top; }
+.log th { vertical-align: bottom; }
+.log .wide { min-width: 15rem; width: 40%; }

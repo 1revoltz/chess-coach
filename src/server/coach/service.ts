@@ -1,7 +1,9 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
-import { COACH_LANGUAGES, MOMENT_CATEGORIES, PUZZLE_THEMES } from "../../shared/labels.js";
+import {
+  COACH_LANGUAGES, DECISIVE_PHASES, type DecisivePhase, MAIN_ERRORS, type MainError, MOMENT_CATEGORIES, PUZZLE_THEMES,
+} from "../../shared/labels.js";
 import type { Analysis, CoachMessage, Lesson } from "../../shared/types.js";
 import type { Config } from "../config.js";
 import { SAMPLE_USER, type Store, type StoredGame } from "../db.js";
@@ -13,6 +15,8 @@ import { buildContext, momentFacts } from "./facts.js";
 import { findUnverifiedMoves } from "./san.js";
 
 const MAX_MOMENTS = 3;
+/** The coach's answer when the player made no relevant error; stored as null. */
+const NO_ERROR = "none";
 
 /** Fixed rules that hold no matter what the editable file says. */
 const GUARD = `# Fixed rules of the app
@@ -39,6 +43,8 @@ const lessonSchema = z.object({
   time_usage: z.string(),
   lesson: z.string().trim().min(1),
   puzzle_theme: z.string(),
+  decisive_phase: z.string(),
+  main_error: z.string(),
 });
 
 /** Moments can only point to moves the engine marked, and themes only to puzzles that exist. */
@@ -63,6 +69,14 @@ export function lessonJsonSchema(candidates: number[]) {
     time_usage: text("One or two sentences about the clock. Empty if there is no time data."),
     lesson: text("One practical lesson for the next game."),
     puzzle_theme: { type: "string", enum: Object.keys(PUZZLE_THEMES) },
+    decisive_phase: {
+      type: "string", enum: Object.keys(DECISIVE_PHASES),
+      description: "Phase where the result was decided. time: only if the clock decided it, not the position.",
+    },
+    main_error: {
+      type: "string", enum: [...Object.keys(MAIN_ERRORS), NO_ERROR],
+      description: "The player's error that mattered most in this game. none: no relevant error.",
+    },
   });
 }
 
@@ -234,6 +248,8 @@ export class Coach {
       timeUsage: hasClock && data.time_usage.trim() ? data.time_usage : null,
       lesson: data.lesson,
       puzzleTheme: data.puzzle_theme in PUZZLE_THEMES ? data.puzzle_theme : "hangingPiece",
+      decisivePhase: data.decisive_phase in DECISIVE_PHASES ? (data.decisive_phase as DecisivePhase) : null,
+      mainError: data.main_error in MAIN_ERRORS ? (data.main_error as MainError) : null,
       unverifiedMoves: findUnverifiedMoves(texts.join("\n"), parsed.moves, analysis),
     };
   }

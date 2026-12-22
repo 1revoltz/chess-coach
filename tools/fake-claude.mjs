@@ -60,6 +60,8 @@ if (!schema) {
     time_usage: `[Simulated] You spent ${data.time?.average_per_move ?? "?"} seconds per move on average.`,
     lesson: "[Simulated] Before each move, check whether you left a piece undefended.",
     puzzle_theme: "hangingPiece",
+    decisive_phase: "middlegame",
+    main_error: moments.length > 0 ? "hanging_piece" : "none",
   };
   print(mode === "incomplete" ? { structured_output: { summary: "x" } } : { result: "", structured_output: lesson });
 }

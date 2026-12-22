@@ -34,6 +34,10 @@ they were created with.
 - **Lesson:** just one, practical, for the next game. If the game was lost on time, or the decisive errors came
   with the clock almost at zero, the lesson must be about using the clock.
 - **Puzzle theme:** one Lichess theme linked to the most important error.
+- **Decisive phase:** the phase where the result was decided. Choose time only when the clock decided the game,
+  for example a flag fall in a position that was not lost.
+- **Main error:** the one error of the player that mattered most, not the opponent's. It must agree with the
+  lesson: if the lesson is about the clock, the main error is time.
 
 ## Priorities
 

@@ -93,3 +93,12 @@ Choices made while building without someone to ask. Newest stage last.
 - Dates and numbers follow the browser's locale.
 - `CLAUDE.md` is in the repository because it only holds project rules that help any contributor. Personal
   notes go in `CLAUDE.local.md`, which git ignores.
+
+## Game log
+
+- The log replaces a hand-kept spreadsheet. It lists analyzed games and is computed on every request, so
+  nothing has to be kept in sync.
+- The decisive phase and main error are chosen by the coach from a fixed list. Without a lesson, or with one
+  written before the log existed, they stay empty instead of being guessed from the numbers.
+- CSV cells that start with `=`, `+`, `-` or `@` get a leading apostrophe, because a spreadsheet would run them
+  as formulas. Dates are `YYYY-MM-DD` and the file has a byte order mark, so Excel reads the accents.

@@ -70,6 +70,25 @@ export function sendJson(response: ServerResponse, status: number, body: unknown
   response.end(JSON.stringify(body));
 }
 
+/** A handler result that is downloaded as a file instead of sent as JSON. */
+export class Download {
+  constructor(
+    readonly fileName: string,
+    readonly contentType: string,
+    readonly text: string,
+  ) {}
+}
+
+export function sendDownload(response: ServerResponse, { fileName, contentType, text }: Download) {
+  response.writeHead(200, {
+    ...SECURITY_HEADERS,
+    "Content-Type": contentType,
+    "Content-Disposition": `attachment; filename="${fileName}"`,
+    "Cache-Control": "no-store",
+  });
+  response.end(text);
+}
+
 /** Serves one file from `root`. Returns false when it does not exist or is outside of it. */
 export async function sendFile(response: ServerResponse, root: string, urlPath: string): Promise<boolean> {
   let relative: string;
