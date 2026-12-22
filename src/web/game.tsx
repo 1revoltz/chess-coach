@@ -17,6 +17,40 @@ function EvalBar({ score, orientation }: { score: Score; orientation: Color }) {
   );
 }
 
+function CopyButton({ gameId }: { gameId: string }) {
+  const [state, setState] = useState<{ label: string; fallback: string | null }>({ label: "Copiar para o coach", fallback: null });
+  const copy = async () => {
+    let pgn: string;
+    try {
+      ({ pgn } = await api<{ pgn: string }>("GET", `/api/games/${gameId}/pgn`));
+    } catch (error) {
+      setState({ label: messageOf(error), fallback: null });
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(pgn);
+      setState({ label: "Copiado ✓", fallback: null });
+      window.setTimeout(() => setState({ label: "Copiar para o coach", fallback: null }), 2500);
+    } catch {
+      // The browser may block the clipboard; show the text so it can be copied by hand.
+      setState({ label: "Copiar para o coach", fallback: pgn });
+    }
+  };
+  return (
+    <>
+      <button onClick={() => void copy()} title="Copia o PGN com avaliações, relógio, melhores lances e resumo">
+        {state.label}
+      </button>
+      {state.fallback && (
+        <label class="copy-fallback">
+          O navegador bloqueou a cópia. Selecione tudo e copie:
+          <textarea rows={6} readOnly value={state.fallback} onFocus={(event) => event.currentTarget.select()} />
+        </label>
+      )}
+    </>
+  );
+}
+
 function MoveList(props: { detail: GameDetail; ply: number; onSelect: (ply: number) => void }) {
   const { detail, ply, onSelect } = props;
   const list = useRef<HTMLDivElement>(null);
@@ -168,6 +202,7 @@ export function GamePage(props: { id: string; status: AppStatus; refresh: () => 
           {[formatDate(game.endTime), formatTimeClass(game.timeClass), game.opening].filter(Boolean).join(" · ")}
         </span>
         {game.url && <a href={game.url} target="_blank" rel="noreferrer">Ver no Chess.com</a>}
+        {analysis && <CopyButton gameId={id} />}
       </div>
       <div class="review">
         <div class="board-column">

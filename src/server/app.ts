@@ -7,6 +7,7 @@ import { Coach } from "./coach/service.js";
 import { type Config, ROOT } from "./config.js";
 import { SAMPLE_USER, Store, type StoredGame, toSummary } from "./db.js";
 import { AppError, errorMessage } from "./errors.js";
+import { annotatedPgn } from "./export.js";
 import { assertLocalRequest, readJsonBody, sendFile, sendJson } from "./http.js";
 import { Importer } from "./importer.js";
 import { parseGame } from "./pgn.js";
@@ -143,6 +144,12 @@ export class App {
       ["POST", new RegExp(`^/api/games/${id}/analyze$`), ({ params }) => {
         this.queue.add([this.game(params[0] ?? "").id], { first: true });
         return this.status();
+      }],
+      ["GET", new RegExp(`^/api/games/${id}/pgn$`), ({ params }) => {
+        const game = this.game(params[0] ?? "");
+        const analysis = this.store.analysis(game.id);
+        if (!analysis) throw new AppError("not_analyzed", "Analise a partida antes de copiar.", 409);
+        return { pgn: annotatedPgn(game, parseGame(game.pgn, game.timeControl), analysis) };
       }],
       ["POST", new RegExp(`^/api/games/${id}/coach$`), ({ params }) => this.coach.createLesson(this.game(params[0] ?? ""))],
       ["POST", new RegExp(`^/api/games/${id}/coach/messages$`), ({ params, body }) => {

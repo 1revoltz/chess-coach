@@ -57,3 +57,11 @@ Choices made while building without someone to ask. Newest stage last.
 - Asking for a new lesson replaces the old one and its conversation, after a confirmation.
 - On Windows an npm install only has a `claude.cmd` shim, which Node cannot start without a shell. The
   app reads the package behind it and starts the real program.
+
+## Stage 4: copy for the coach
+
+- Everything is one valid PGN: the summary is the comment before the first move, so the same text can
+  be pasted in a chat or in Lichess.
+- Errors of both sides get a mark (`?!`, `?`, `??`), the better move and the engine line as a variation;
+  the summary lists only my mistakes and blunders.
+- If the browser blocks the clipboard, the text is shown to be copied by hand.
