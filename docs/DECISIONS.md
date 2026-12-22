@@ -51,6 +51,11 @@ Choices made while building without someone to ask. Newest stage last.
   accepts those. Moves shown in the interface come from Stockfish, not from the coach's text.
 - Text from the coach is scanned for moves that are neither in the game nor in an engine line. They are
   shown as a warning instead of being retried, because a retry would spend plan usage without asking.
+- Attackers and defenders of every attacked piece are computed by the app and sent with each moment. In the
+  first real lessons the coach was right when it repeated the engine and wrong when it worked out alone
+  who controls a square. The fixed rules now forbid that; no check catches it, unlike invented moves.
+- Material along a line counts promotions, and is left undefined when the line is cut mid-exchange.
+- The coach sees the clock after moves 10, 20, 30 and 40, to link late blunders to early time use.
 - History is only sent with 5 or more analyzed games, so the coach cannot see a "pattern" before that.
 - `--resume` needs the session stored by Claude Code on the same machine. If it is gone, the question
   is sent again with the full context.

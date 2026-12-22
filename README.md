@@ -58,6 +58,10 @@ npm install
 npm start
 ```
 
+On Arch-based systems, install Node.js with `sudo pacman -S nodejs npm`. Stockfish is in the AUR:
+`paru -S stockfish`. You can also put the
+[official binary](https://stockfishchess.org/download/linux/) in `engines`.
+
 For the coach, install Claude Code, run `claude` once and sign in with your plan.
 
 ## First use

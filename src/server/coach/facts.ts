@@ -1,6 +1,6 @@
-import { Chess } from "chess.js";
+import { Chess, type Square } from "chess.js";
 import { JUDGMENT_LABEL, OUTCOME_LABEL, PHASE_LABEL } from "../../shared/labels.js";
-import { type Color, type Score, winningChances } from "../../shared/score.js";
+import { type Color, opposite, type Score, winningChances } from "../../shared/score.js";
 import type { Analysis, GameMove, Lesson, Patterns } from "../../shared/types.js";
 import type { StoredGame } from "../db.js";
 import { moveLabel, type ParsedGame, parseTimeControl } from "../pgn.js";
@@ -31,23 +31,53 @@ function piecesOf(fen: string, me: Color) {
   return lists;
 }
 
+/**
+ * Every piece under attack, with who attacks and who defends it. Computed here because a language model
+ * gets this wrong when it works it out alone. Attacks are geometric: pins are not considered.
+ */
+export function describeAttacks(fen: string, me: Color): string[] {
+  const chess = new Chess(fen);
+  const names = (squares: Square[]) =>
+    squares.map((square) => `${PIECES[chess.get(square)?.type ?? ""]} ${square}`).join(", ");
+  return chess.board().flat().flatMap((piece) => {
+    if (!piece) return [];
+    const attackers = chess.attackers(piece.square, opposite(piece.color));
+    if (attackers.length === 0) return [];
+    const defenders = chess.attackers(piece.square, piece.color);
+    const defense =
+      piece.type === "k" ? "em xeque" : defenders.length > 0 ? `defendido por ${names(defenders)}` : "sem defesa";
+    return `${PIECES[piece.type]} ${piece.square} (${who(piece.color, me)}): atacado por ${names(attackers)}; ${defense}`;
+  });
+}
+
 /** Says in words what an engine line does, so the coach does not have to replay it. */
 export function describeLine(fen: string, line: string[], me: Color) {
   const chess = new Chess(fen);
   let material = 0;
+  let endsInExchange = false;
   const steps = line.map((san) => {
     const move = chess.move(san);
+    const side = move.color === me ? 1 : -1;
     const notes: string[] = [];
     if (move.captured) {
-      material += (move.color === me ? 1 : -1) * (VALUES[move.captured] ?? 0);
+      material += side * (VALUES[move.captured] ?? 0);
       notes.push(`${PIECES[move.piece]} captura ${PIECES[move.captured]} em ${move.to}`);
     }
-    if (move.promotion) notes.push(`promove a ${PIECES[move.promotion]}`);
+    if (move.promotion) {
+      material += side * ((VALUES[move.promotion] ?? 0) - 1);
+      notes.push(`promove a ${PIECES[move.promotion]}`);
+    }
     if (chess.isCheckmate()) notes.push("xeque-mate");
     else if (chess.isCheck()) notes.push("xeque");
+    // Lines are cut at a fixed length, so the piece just taken may be about to be recaptured.
+    endsInExchange = Boolean(move.captured ?? move.promotion) && chess.isAttacked(move.to, chess.turn());
     return `${who(move.color, me)}: ${san}${notes.length > 0 ? ` (${notes.join(", ")})` : ""}`;
   });
-  return { lances: steps, saldo_de_material_para_voce: material };
+  return {
+    lances: steps,
+    saldo_de_material_para_voce:
+      endsInExchange && !chess.isGameOver() ? "indefinido: a linha termina no meio de uma troca" : material,
+  };
 }
 
 /** The player's mistakes and blunders, worst first, limited to what is worth talking about. */
@@ -67,6 +97,9 @@ export function momentFacts(moves: GameMove[], analysis: Analysis, ply: number, 
   const after = analysis.evals[ply];
   const judged = analysis.moves[ply - 1];
   if (!move || !before || !after || !judged) return null;
+  const [best] = before.line;
+  const chess = new Chess(move.fenBefore);
+  if (best) chess.move(best);
   return {
     ply,
     lance: moveLabel(ply, move.san),
@@ -75,9 +108,12 @@ export function momentFacts(moves: GameMove[], analysis: Analysis, ply: number, 
     classificacao: judged.judgment ? JUDGMENT_LABEL[judged.judgment] : "sem erro relevante",
     lance_anterior_do_outro_lado: moves[ply - 2]?.san ?? null,
     pecas_antes_do_lance: piecesOf(move.fenBefore, me),
+    pecas_atacadas_antes: describeAttacks(move.fenBefore, me),
+    pecas_atacadas_depois_do_lance_jogado: describeAttacks(move.fenAfter, me),
+    pecas_atacadas_depois_do_melhor_lance: best ? describeAttacks(chess.fen(), me) : null,
     avaliacao_antes: describeScore(before.score, me),
     avaliacao_depois: describeScore(after.score, me),
-    melhor_lance: before.line[0] ?? null,
+    melhor_lance: best ?? null,
     linha_do_melhor_lance: describeLine(move.fenBefore, before.line, me),
     resposta_ao_lance_jogado: describeLine(move.fenAfter, after.line, me),
     segundos_gastos: move.spent,
@@ -94,9 +130,14 @@ function timeFacts(moves: GameMove[], timeControl: string, candidates: number[],
   const mean = (values: number[]) =>
     values.length > 0 ? Math.round((values.reduce((sum, value) => sum + value, 0) / values.length) * 10) / 10 : null;
   const lowTime = base === null ? undefined : own.find((move) => (move.clock ?? base) < base * 0.1);
+  const checkpoints = [10, 20, 30, 40].flatMap((number) => {
+    const move = own.find((entry) => Math.ceil(entry.ply / 2) === number);
+    return move?.clock == null ? [] : [{ depois_do_lance: number, segundos_restantes: move.clock }];
+  });
   const longest = own.reduce((best, move) => ((move.spent ?? 0) > (best.spent ?? 0) ? move : best));
   return {
     tempo_inicial_segundos: base,
+    seu_relogio: checkpoints,
     media_por_lance: mean(spent),
     media_nos_erros: mean(onErrors),
     lance_mais_demorado: { lance: moveLabel(longest.ply, longest.san), segundos: longest.spent },

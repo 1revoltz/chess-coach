@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildArgs, explainFailure, parseReply, planLoginEnv, runClaude } from "../src/server/coach/claude.js";
-import { buildContext, describeLine } from "../src/server/coach/facts.js";
+import { buildContext, describeAttacks, describeLine } from "../src/server/coach/facts.js";
 import { findUnverifiedMoves } from "../src/server/coach/san.js";
 import { lessonJsonSchema, wrapData } from "../src/server/coach/service.js";
 import { toStoredGame } from "../src/server/chesscom.js";
@@ -88,6 +88,48 @@ describe("facts sent to the coach", () => {
     const fen = "4k3/8/8/3p4/4N3/8/8/4K3 b - - 0 1";
     expect(describeLine(fen, ["dxe4"], "w")).toMatchObject({ saldo_de_material_para_voce: -3 });
     expect(describeLine(fen, ["dxe4"], "b")).toMatchObject({ saldo_de_material_para_voce: 3 });
+  });
+
+  it("counts promotions and does not trust a line cut in the middle of an exchange", () => {
+    const queening = "4k3/4P3/5P2/1N5p/8/4K3/8/8 w - - 1 73";
+    const line = ["Nd6+", "Kd7", "e8=Q+", "Kc7", "f7", "Kxd6", "f8=Q+", "Kc7"];
+    expect(describeLine(queening, line, "w").saldo_de_material_para_voce).toBe(13);
+    const defended = "4k3/8/8/3p4/4N3/3P4/8/4K3 b - - 0 1";
+    expect(describeLine(defended, ["dxe4"], "w").saldo_de_material_para_voce).toContain("indefinido");
+    expect(describeLine(defended, ["dxe4", "dxe4"], "w").saldo_de_material_para_voce).toBe(-2);
+  });
+
+  it("lists attacked pieces with their defenders", () => {
+    const fen = "r4rk1/pp1R4/2n2ppp/5q2/8/2P2N2/P1P2PPP/R2Q2K1 b - - 1 17";
+    const attacks = describeAttacks(fen, "b");
+    expect(attacks).toContain("torre d7 (adversário): atacado por dama f5; defendido por dama d1");
+    expect(attacks).toContain("peão c2 (adversário): atacado por dama f5; defendido por dama d1");
+    expect(attacks).toContain("peão b7 (você): atacado por torre d7; sem defesa");
+    expect(attacks.some((entry) => entry.startsWith("cavalo c6"))).toBe(false);
+    expect(describeAttacks("4k3/8/8/8/8/8/8/K3R3 b - - 0 1", "b")).toEqual([
+      "rei e8 (você): atacado por torre e1; em xeque",
+    ]);
+  });
+
+  it("shows where the clock went", () => {
+    const shuffle = ["Nf3", "Nf6", "Ng1", "Ng8"];
+    const moves = Array.from({ length: 44 }, (_, i) => {
+      const seconds = String(59 - i).padStart(2, "0");
+      return `${Math.floor(i / 2) + 1}${i % 2 ? "..." : "."} ${shuffle[i % 4]} {[%clk 0:05:${seconds}]}`;
+    }).join(" ");
+    const long = toStoredGame(apiGame({ moves }), "me_player");
+    if (!long) throw new Error("fixture did not parse");
+    const parsedLong = parseGame(long.pgn, long.timeControl);
+    const level: PositionEval = { score: { type: "cp", cp: 0 }, bestUci: null, line: [] };
+    const evals = Array.from({ length: 45 }, () => level);
+    const judged = judgeMoves(parsedLong.moves, evals);
+    const { context: timed } = buildContext({
+      game: long, parsed: parsedLong, patterns: computePatterns([]), recentLessons: [],
+      analysis: { ...analysis, evals, moves: judged },
+    });
+    expect(timed.tempo?.seu_relogio).toEqual([
+      { depois_do_lance: 10, segundos_restantes: 341 }, { depois_do_lance: 20, segundos_restantes: 321 },
+    ]);
   });
 
   it("escapes data so it cannot close its tag", () => {
