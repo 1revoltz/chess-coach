@@ -65,3 +65,17 @@ Choices made while building without someone to ask. Newest stage last.
 - Errors of both sides get a mark (`?!`, `?`, `??`), the better move and the engine line as a variation;
   the summary lists only my mistakes and blunders.
 - If the browser blocks the clipboard, the text is shown to be copied by hand.
+
+## Stage 5: training, patterns, backup
+
+- Training accepts the engine's move and any other move that Stockfish does not call at least an
+  inaccuracy, because positions often have more than one good move. Such moves are checked live.
+- Solved positions come back after 1, 3, 7, 21 and 60 days; missed ones after 10 minutes.
+- Patterns need 5 analyzed games, the same limit the coach has. Openings are grouped by family and color.
+- A backup import only adds. It never replaces an analysis, lesson or training progress, and it is all or
+  nothing. Settings (except a missing username) and coach session ids are not in the file.
+
+## Delivery
+
+- `npm start` always builds first: a few seconds more, but never an old build after `git pull`.
+- CI runs on Linux and Windows. The test with a real Stockfish only runs on Linux.

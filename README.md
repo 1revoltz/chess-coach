@@ -1,26 +1,111 @@
 # Chess Coach
 
-A local web app that imports my Chess.com games, analyzes them
-with Stockfish and explains my key mistakes with an AI coach
-powered by Claude Code.
+A local web app that imports your Chess.com games, analyzes them with Stockfish and explains your key
+mistakes with an AI coach powered by Claude Code. The interface is in Brazilian Portuguese.
 
 **Stockfish calculates, Claude explains.**
 
-> 🚧 Work in progress
+## Features
 
-## Planned features
+- **Import** of all your Chess.com games, with finished months cached.
+- **Review:** board, evaluation graph, inaccuracies, mistakes and blunders by the Lichess thresholds,
+  ACPL for both sides and time spent per move. Analysis runs in the background.
+- **Coach:** one lesson per game, with up to three key moments, a question to ask yourself for each,
+  clock usage, one takeaway and a Lichess puzzle theme. You can ask follow-up questions.
+- **Copy for the coach:** the annotated PGN with evaluations, clocks, best moves and a summary.
+- **Training** with the positions of your own mistakes, repeated over the following days.
+- **Patterns:** ACPL, blunders, game phases and openings, from five analyzed games on.
+- **Backup** to JSON and back.
 
-- Chess.com game import
-- Stockfish analysis: mistakes, blunders, ACPL and time per move
-- Interactive board with an evaluation graph
-- AI coach with follow-up questions
-- Training mode using positions from my own mistakes
-- Pattern tracking across games
+## What you need
 
-## Stack
+| Program | Why | Required |
+| --- | --- | --- |
+| [Node.js](https://nodejs.org) 22.13 or newer | runs the app | yes |
+| [Stockfish](https://stockfishchess.org/download/) | analysis | to analyze games |
+| [Claude Code](https://code.claude.com/docs) with a Claude plan | coach | only for the coach |
 
-TypeScript, Node.js, SQLite, Stockfish, Claude Code CLI
+## Install on Windows
+
+1. Install Node.js 22 (LTS) and [Git](https://git-scm.com/download/win).
+2. In PowerShell:
+
+   ```powershell
+   git clone https://github.com/1revoltz/chess-coach.git
+   cd chess-coach
+   npm.cmd install
+   ```
+
+3. Download Stockfish for Windows, unzip it and put the `.exe` anywhere inside the `engines` folder. If
+   it closes right away, your processor needs another build: try the more compatible one.
+4. For the coach, install Claude Code, run `claude` once and sign in with your plan.
+5. Start it. The browser opens by itself:
+
+   ```powershell
+   npm.cmd start
+   ```
+
+`npm.cmd` avoids the PowerShell error about scripts being disabled; in the Command Prompt plain `npm`
+works too.
+
+## Install on Linux
+
+```bash
+sudo apt install stockfish          # or put a downloaded binary in ./engines
+git clone https://github.com/1revoltz/chess-coach.git
+cd chess-coach
+npm install
+npm start
+```
+
+For the coach, install Claude Code, run `claude` once and sign in with your plan.
+
+## First use
+
+1. Type your Chess.com username. The ten newest games are analyzed after the import.
+2. Open a game. Use the arrow keys, or **Próximo erro meu** to jump between your mistakes.
+3. Click **Explicar meus erros**. The coach only runs when you click, and it uses your Claude plan.
+
+Without internet on the first import, the app loads synthetic sample games and says so.
+
+## Settings
+
+Username, Stockfish depth and coach model are on the **Configurações** page. Paths, port and other
+options go in a `.env` file: copy [.env.example](.env.example) and edit it.
+
+**Coach rules** are in [coach/rules.md](coach/rules.md). Edit the file freely; the next lesson uses it.
+
+To try the coach without spending plan usage, set `CHESS_COACH_SIMULATED=1` in `.env`.
+
+## Privacy and safety
+
+- The server only listens on `127.0.0.1` and refuses requests that come from other sites.
+- Games, analyses and lessons stay in `data/`, which git ignores.
+- The coach runs with no tools and without an API key. It gets positions, evaluations and moves, never the
+  raw PGN, player names or comments.
+- Moves the coach mentions that are not in the game or in the engine lines are flagged on screen.
+
+## Problems
+
+| Message | What to do |
+| --- | --- |
+| Não encontrei o Stockfish | Put the program in `engines` or set `STOCKFISH_PATH` in `.env`. |
+| Não encontrei o Claude Code | Open a new terminal after installing it, or set `CLAUDE_PATH` in `.env`. |
+| O Claude Code não está conectado | Run `claude` in a terminal and use `/login`. |
+| Seu Claude Code é antigo demais | Run `claude update`. |
+| A porta 4321 já está em uso | Close the other window or set `PORT` in `.env`. |
+
+## Development
+
+```bash
+npm run dev     # reloads on changes
+npm run check   # lint, types, tests and build
+```
+
+TypeScript, Node.js (`node:http`, `node:sqlite`), Preact, Vite and Vitest. The code is split in
+`src/server`, `src/web` and `src/shared`. Choices are recorded in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Disclaimer
 
-Personal project, not affiliated with Chess.com or Anthropic.
+Personal project, not affiliated with Chess.com, Lichess or Anthropic. Board by
+[cm-chessboard](https://github.com/shaack/cm-chessboard) (MIT).

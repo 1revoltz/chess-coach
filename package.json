@@ -11,6 +11,7 @@
   "scripts": {
     "dev": "tsx watch --exclude data src/server/main.ts --dev",
     "build": "tsc -p tsconfig.server.json && vite build",
+    "prestart": "npm run build",
     "start": "node --disable-warning=ExperimentalWarning dist/server/server/main.js",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json --noEmit",
