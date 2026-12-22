@@ -49,11 +49,11 @@ export class UciEngine {
     this.graceMs = options.graceMs ?? 15_000;
     this.child = spawn(command.file, command.args, { windowsHide: true, stdio: "pipe" });
     const fail = (detail: string) => {
-      this.failure ??= new AppError("engine_failed", `O Stockfish parou de funcionar (${detail}).`, 500);
+      this.failure ??= new AppError("engine_failed", `Stockfish stopped working (${detail}).`, 500);
       this.onFailure?.(this.failure);
     };
     this.child.on("error", (error) => fail(error.message));
-    this.child.on("exit", (code) => fail(`código ${code ?? "desconhecido"}`));
+    this.child.on("exit", (code) => fail(`code ${code ?? "unknown"}`));
     this.child.stdin.on("error", () => undefined);
     this.child.stderr.resume();
     createInterface({ input: this.child.stdout }).on("line", (line) => this.onLine?.(line.trim()));
@@ -98,13 +98,13 @@ export class UciEngine {
     );
     const info = last as { score: Score; pv: string[] } | null;
     if (!info || !best || best === "(none)") {
-      throw new AppError("engine_failed", "O Stockfish não devolveu uma avaliação.", 500);
+      throw new AppError("engine_failed", "Stockfish returned no evaluation.", 500);
     }
     return { score: info.score, bestUci: best, pv: info.pv[0] === best ? info.pv : [best] };
   }
 
   close() {
-    this.failure ??= new AppError("engine_closed", "O Stockfish foi encerrado.", 500);
+    this.failure ??= new AppError("engine_closed", "Stockfish was closed.", 500);
     this.onFailure?.(this.failure);
     this.child.kill();
   }
@@ -129,7 +129,7 @@ export class UciEngine {
       };
       const timer = setTimeout(() => {
         this.child.kill();
-        finish(new AppError("engine_timeout", "O Stockfish demorou demais para responder.", 500));
+        finish(new AppError("engine_timeout", "Stockfish took too long to answer.", 500));
       }, timeoutMs);
       this.onFailure = finish;
       this.onLine = (line) => {

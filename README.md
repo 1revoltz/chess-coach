@@ -1,7 +1,7 @@
 # Chess Coach
 
 A local web app that imports your Chess.com games, analyzes them with Stockfish and explains your key
-mistakes with an AI coach powered by Claude Code. The interface is in Brazilian Portuguese.
+mistakes with an AI coach powered by Claude Code. The coach can write in English or Brazilian Portuguese.
 
 **Stockfish calculates, Claude explains.**
 
@@ -67,14 +67,14 @@ For the coach, install Claude Code, run `claude` once and sign in with your plan
 ## First use
 
 1. Type your Chess.com username. The ten newest games are analyzed after the import.
-2. Open a game. Use the arrow keys, or **Próximo erro meu** to jump between your mistakes.
-3. Click **Explicar meus erros**. The coach only runs when you click, and it uses your Claude plan.
+2. Open a game. Use the arrow keys, or **My next error** to jump between your mistakes.
+3. Click **Explain my mistakes**. The coach only runs when you click, and it uses your Claude plan.
 
 Without internet on the first import, the app loads synthetic sample games and says so.
 
 ## Settings
 
-Username, Stockfish depth and coach model are on the **Configurações** page. Paths, port and other
+Username, Stockfish depth, coach model and coach language are on the **Settings** page. Paths, port and other
 options go in a `.env` file: copy [.env.example](.env.example) and edit it.
 
 **Coach rules** are in [coach/rules.md](coach/rules.md). Edit the file freely; the next lesson uses it.
@@ -93,11 +93,11 @@ To try the coach without spending plan usage, set `CHESS_COACH_SIMULATED=1` in `
 
 | Message | What to do |
 | --- | --- |
-| Não encontrei o Stockfish | Put the program in `engines` or set `STOCKFISH_PATH` in `.env`. |
-| Não encontrei o Claude Code | Open a new terminal after installing it, or set `CLAUDE_PATH` in `.env`. |
-| O Claude Code não está conectado | Run `claude` in a terminal and use `/login`. |
-| Seu Claude Code é antigo demais | Run `claude update`. |
-| A porta 4321 já está em uso | Close the other window or set `PORT` in `.env`. |
+| Stockfish was not found | Put the program in `engines` or set `STOCKFISH_PATH` in `.env`. |
+| Claude Code was not found | Open a new terminal after installing it, or set `CLAUDE_PATH` in `.env`. |
+| Claude Code is not signed in | Run `claude` in a terminal and use `/login`. |
+| Your Claude Code is too old | Run `claude update`. |
+| Port 4321 is already in use | Close the other window or set `PORT` in `.env`. |
 
 ## Development
 

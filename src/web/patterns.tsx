@@ -26,7 +26,7 @@ function GameChart(props: { title: string; points: PatternPoint[]; pick: (point:
     <figure class="chart">
       <figcaption>{title}</figcaption>
       <div class="plot">
-        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`${title}, da partida mais antiga para a mais nova`} onPointerLeave={() => setHover(null)}>
+        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`${title}, from the oldest game to the newest`} onPointerLeave={() => setHover(null)}>
           {[0, max].map((value) => (
             <g key={value}>
               <line class={value === 0 ? "axis" : "gridline"} x1={LEFT} x2={WIDTH} y1={y(value)} y2={y(value)} />
@@ -64,7 +64,7 @@ function GameChart(props: { title: string; points: PatternPoint[]; pick: (point:
         </svg>
         {point && hover !== null && (
           <Tooltip left={(x(hover) / WIDTH) * 100}>
-            <strong>{pick(point)}</strong> contra {point.opponent}
+            <strong>{pick(point)}</strong> against {point.opponent}
             <div>{formatShortDate(point.endTime)} · {OUTCOME_LABEL[point.outcome]}</div>
           </Tooltip>
         )}
@@ -76,31 +76,31 @@ function GameChart(props: { title: string; points: PatternPoint[]; pick: (point:
 export function PatternsPage() {
   const { data: patterns, error } = useData<Patterns>("/api/patterns");
   if (error) return <p class="notice error">{error}</p>;
-  if (!patterns) return <p class="muted">Carregando…</p>;
+  if (!patterns) return <p class="muted">Loading…</p>;
   const { data, analyzedGames, minimumGames } = patterns;
   if (!data) {
     return (
       <section class="card narrow">
-        <h1>Padrões</h1>
+        <h1>Patterns</h1>
         <p>
-          Ainda é cedo para falar em padrão: {plural(analyzedGames, "partida analisada", "partidas analisadas")} de{" "}
-          {minimumGames} necessárias. <a href="#/">Analise mais partidas</a>.
+          It is too early to talk about patterns: {plural(analyzedGames, "analyzed game", "analyzed games")} of the{" "}
+          {minimumGames} needed. <a href="#/">Analyze more games</a>.
         </p>
       </section>
     );
   }
   const tiles: [string, string][] = [
-    ["ACPL médio", formatNumber(data.acpl)],
-    ["Capivaradas por partida", formatNumber(data.blundersPerGame)],
-    ["Erros por partida", formatNumber(data.mistakesPerGame)],
-    ["Vitórias / empates / derrotas", `${data.record.wins} / ${data.record.draws} / ${data.record.losses}`],
+    ["Average ACPL", formatNumber(data.acpl)],
+    ["Blunders per game", formatNumber(data.blundersPerGame)],
+    ["Mistakes per game", formatNumber(data.mistakesPerGame)],
+    ["Wins / draws / losses", `${data.record.wins} / ${data.record.draws} / ${data.record.losses}`],
   ];
   const worst = Math.max(...data.phases.map((phase) => phase.acpl), 1);
   return (
     <section class="patterns">
       <div class="toolbar">
-        <h1>Padrões</h1>
-        <span class="muted">{analyzedGames} partidas analisadas, todos os ritmos</span>
+        <h1>Patterns</h1>
+        <span class="muted">{analyzedGames} analyzed games, all time controls</span>
       </div>
       <div class="tiles">
         {tiles.map(([label, value]) => (
@@ -108,13 +108,13 @@ export function PatternsPage() {
         ))}
       </div>
       <div class="pair">
-        <GameChart title="ACPL por partida (menor é melhor)" points={data.recent} pick={(point) => point.acpl} />
-        <GameChart title="Capivaradas por partida" points={data.recent} pick={(point) => point.blunders} bars />
+        <GameChart title="ACPL per game (lower is better)" points={data.recent} pick={(point) => point.acpl} />
+        <GameChart title="Blunders per game" points={data.recent} pick={(point) => point.blunders} bars />
       </div>
-      <h2>Por fase do jogo</h2>
+      <h2>By game phase</h2>
       <div class="table-scroll">
         <table class="games plain">
-          <thead><tr><th>Fase</th><th>ACPL</th><th class="num">Capivaradas</th><th class="num">Erros</th><th class="num">Lances</th></tr></thead>
+          <thead><tr><th>Phase</th><th>ACPL</th><th class="num">Blunders</th><th class="num">Mistakes</th><th class="num">Moves</th></tr></thead>
           <tbody>
             {data.phases.map((phase) => (
               <tr key={phase.phase}>
@@ -126,11 +126,11 @@ export function PatternsPage() {
           </tbody>
         </table>
       </div>
-      <h2>Por abertura</h2>
+      <h2>By opening</h2>
       <div class="table-scroll">
         <table class="games plain">
           <thead>
-            <tr><th>Abertura</th><th class="num">Partidas</th><th class="num">V / E / D</th><th class="num">ACPL</th><th class="num">Capivaradas por partida</th></tr>
+            <tr><th>Opening</th><th class="num">Games</th><th class="num">W / D / L</th><th class="num">ACPL</th><th class="num">Blunders per game</th></tr>
           </thead>
           <tbody>
             {data.openings.map((opening) => (
@@ -143,7 +143,7 @@ export function PatternsPage() {
           </tbody>
         </table>
       </div>
-      <p class="muted small">Aberturas com 1 ou 2 partidas dizem pouco. Compare só as que você jogou mais vezes.</p>
+      <p class="muted small">Openings with 1 or 2 games say little. Compare only the ones you played more often.</p>
     </section>
   );
 }

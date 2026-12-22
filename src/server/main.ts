@@ -28,13 +28,13 @@ const app = new App(options);
 try {
   const port = await app.listen();
   const url = `http://127.0.0.1:${port}`;
-  console.log(`Chess Coach em ${url} (Ctrl+C para encerrar)`);
+  console.log(`Chess Coach at ${url} (Ctrl+C to quit)`);
   if (!dev && !process.argv.includes("--no-open")) openBrowser(url);
 } catch (error) {
   const inUse = (error as NodeJS.ErrnoException).code === "EADDRINUSE";
   console.error(
     inUse
-      ? `A porta ${config.port} já está em uso. Feche o outro Chess Coach ou defina PORT no arquivo .env.`
+      ? `Port ${config.port} is already in use. Close the other Chess Coach or set PORT in the .env file.`
       : error,
   );
   process.exit(1);

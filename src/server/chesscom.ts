@@ -68,7 +68,7 @@ export class ChessComClient {
       try {
         response = await this.fetch(url, { headers, signal: AbortSignal.timeout(30_000) });
       } catch {
-        throw new AppError("api_unreachable", "Não consegui acessar o Chess.com. Verifique sua internet.", 502);
+        throw new AppError("api_unreachable", "Could not reach Chess.com. Check your internet connection.", 502);
       }
       if (response.ok || response.status === 304) return response;
       const retryable = response.status === 429 || response.status >= 500;
@@ -78,12 +78,12 @@ export class ChessComClient {
         continue;
       }
       if (response.status === 404) {
-        throw new AppError("player_not_found", "Usuário não encontrado no Chess.com. Confira o nome.", 404);
+        throw new AppError("player_not_found", "Player not found on Chess.com. Check the username.", 404);
       }
       if (response.status === 429) {
-        throw new AppError("rate_limited", "O Chess.com pediu para esperar. Tente de novo em alguns minutos.", 502);
+        throw new AppError("rate_limited", "Chess.com asked us to wait. Try again in a few minutes.", 502);
       }
-      throw new AppError("api_unreachable", `O Chess.com recusou o pedido (HTTP ${response.status}).`, 502);
+      throw new AppError("api_unreachable", `Chess.com refused the request (HTTP ${response.status}).`, 502);
     }
   }
 }
@@ -92,13 +92,13 @@ async function readJson(response: Response): Promise<unknown> {
   try {
     return await response.json();
   } catch {
-    throw new AppError("api_unreachable", "O Chess.com enviou uma resposta inesperada.", 502);
+    throw new AppError("api_unreachable", "Chess.com sent an unexpected response.", 502);
   }
 }
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
-  if (!result.success) throw new AppError("api_unreachable", "O Chess.com enviou uma resposta inesperada.", 502);
+  if (!result.success) throw new AppError("api_unreachable", "Chess.com sent an unexpected response.", 502);
   return result.data;
 }
 

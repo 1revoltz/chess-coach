@@ -67,9 +67,9 @@ export function EvalChart(props: {
   return (
     <figure class="chart">
       <figcaption>
-        Avaliação <span class="muted">para cima é bom para você</span>
+        Evaluation <span class="muted">up is good for you</span>
         <span class="legend">
-          <i class="dot blunder" /> capivarada sua <i class="dot mistake" /> erro seu
+          <i class="dot blunder" /> your blunder <i class="dot mistake" /> your mistake
         </span>
       </figcaption>
       <div class="plot">
@@ -77,13 +77,13 @@ export function EvalChart(props: {
           ref={ref}
           viewBox={`0 0 ${WIDTH} ${height}`}
           role="img"
-          aria-label="Gráfico de avaliação ao longo da partida. Os valores também estão na lista de lances."
+          aria-label="Evaluation chart over the game. The values are also in the move list."
           onClick={(event) => onSelect(indexAt(event))}
           {...pointer}
         >
-          <text class="tick" x={LEFT - 6} y={top + 8} text-anchor="end">ganho</text>
-          <text class="tick" x={LEFT - 6} y={middle + 4} text-anchor="end">igual</text>
-          <text class="tick" x={LEFT - 6} y={height - top} text-anchor="end">perdido</text>
+          <text class="tick" x={LEFT - 6} y={top + 8} text-anchor="end">won</text>
+          <text class="tick" x={LEFT - 6} y={middle + 4} text-anchor="end">even</text>
+          <text class="tick" x={LEFT - 6} y={height - top} text-anchor="end">lost</text>
           <path class="area" d={`${line}L${x(count - 1)},${middle}L${LEFT},${middle}Z`} />
           <line class="axis" x1={LEFT} x2={WIDTH - RIGHT} y1={middle} y2={middle} />
           <path class="series" d={line} />
@@ -98,7 +98,7 @@ export function EvalChart(props: {
         {hovered?.entry && (
           <Tooltip left={left}>
             <strong>{formatScore(hovered.entry.score)}</strong>{" "}
-            {hovered.move ? `após ${Math.ceil(hovered.move.ply / 2)}${hovered.move.color === "w" ? "." : "..."}${hovered.move.san}` : "início"}
+            {hovered.move ? `after ${Math.ceil(hovered.move.ply / 2)}${hovered.move.color === "w" ? "." : "..."}${hovered.move.san}` : "start"}
             {hovered.mark?.judgment && <div>{JUDGMENT_LABEL[hovered.mark.judgment]}</div>}
           </Tooltip>
         )}
@@ -129,9 +129,9 @@ export function TimeChart(props: {
   return (
     <figure class="chart">
       <figcaption>
-        Tempo por lance
+        Time per move
         <span class="legend">
-          <i class="swatch mine" /> você <i class="swatch theirs" /> adversário
+          <i class="swatch mine" /> you <i class="swatch theirs" /> opponent
         </span>
       </figcaption>
       <div class="plot">
@@ -139,7 +139,7 @@ export function TimeChart(props: {
           ref={ref}
           viewBox={`0 0 ${WIDTH} ${height}`}
           role="img"
-          aria-label="Tempo gasto em cada lance. Os valores também estão na lista de lances."
+          aria-label="Time spent on each move. The values are also in the move list."
           onClick={(event) => onSelect(indexAt(event))}
           {...pointer}
         >
@@ -167,7 +167,7 @@ export function TimeChart(props: {
         {hovered && hovered.spent !== null && (
           <Tooltip left={left}>
             <strong>{formatSeconds(hovered.spent)}</strong> em {hovered.san}
-            <div>{hovered.color === myColor ? "você" : "adversário"}</div>
+            <div>{hovered.color === myColor ? "you" : "opponent"}</div>
           </Tooltip>
         )}
       </div>

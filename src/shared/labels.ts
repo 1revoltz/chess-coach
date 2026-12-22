@@ -2,55 +2,58 @@ import type { Judgment } from "./score.js";
 import type { Outcome, Phase } from "./types.js";
 
 export const JUDGMENT_LABEL: Record<Judgment, string> = {
-  inaccuracy: "Imprecisão",
-  mistake: "Erro",
-  blunder: "Capivarada",
+  inaccuracy: "Inaccuracy",
+  mistake: "Mistake",
+  blunder: "Blunder",
 };
 
 export const JUDGMENT_NAG: Record<Judgment, string> = { inaccuracy: "?!", mistake: "?", blunder: "??" };
 
 export const PHASE_LABEL: Record<Phase, string> = {
-  opening: "Abertura",
-  middlegame: "Meio-jogo",
-  endgame: "Final",
+  opening: "Opening",
+  middlegame: "Middlegame",
+  endgame: "Endgame",
 };
 
-export const OUTCOME_LABEL: Record<Outcome, string> = { win: "Vitória", loss: "Derrota", draw: "Empate" };
+export const OUTCOME_LABEL: Record<Outcome, string> = { win: "Win", loss: "Loss", draw: "Draw" };
 
 /** Lichess puzzle theme keys (lichess.org/training/<key>) the coach may recommend. */
 export const PUZZLE_THEMES: Record<string, string> = {
-  hangingPiece: "Peça pendurada",
-  fork: "Garfo",
-  pin: "Cravada",
-  skewer: "Espeto",
-  discoveredAttack: "Ataque descoberto",
-  doubleCheck: "Xeque duplo",
-  trappedPiece: "Peça encurralada",
-  capturingDefender: "Captura do defensor",
-  deflection: "Desvio",
-  attraction: "Atração",
-  intermezzo: "Lance intermediário",
-  backRankMate: "Mate no corredor",
-  mateIn1: "Mate em 1",
-  mateIn2: "Mate em 2",
-  exposedKing: "Rei exposto",
-  defensiveMove: "Lance defensivo",
-  promotion: "Promoção",
-  advancedPawn: "Peão avançado",
-  opening: "Abertura",
-  middlegame: "Meio-jogo",
-  endgame: "Final",
-  pawnEndgame: "Final de peões",
-  rookEndgame: "Final de torres",
-  crushing: "Vantagem decisiva",
+  hangingPiece: "Hanging piece",
+  fork: "Fork",
+  pin: "Pin",
+  skewer: "Skewer",
+  discoveredAttack: "Discovered attack",
+  doubleCheck: "Double check",
+  trappedPiece: "Trapped piece",
+  capturingDefender: "Capture the defender",
+  deflection: "Deflection",
+  attraction: "Attraction",
+  intermezzo: "Intermezzo",
+  backRankMate: "Back rank mate",
+  mateIn1: "Mate in 1",
+  mateIn2: "Mate in 2",
+  exposedKing: "Exposed king",
+  defensiveMove: "Defensive move",
+  promotion: "Promotion",
+  advancedPawn: "Advanced pawn",
+  opening: "Opening",
+  middlegame: "Middlegame",
+  endgame: "Endgame",
+  pawnEndgame: "Pawn endgame",
+  rookEndgame: "Rook endgame",
+  crushing: "Crushing advantage",
 };
 
 export const MOMENT_CATEGORIES: Record<string, string> = {
-  hanging_piece: "Peça pendurada",
-  simple_tactic: "Tática simples",
-  opening_principle: "Princípio de abertura",
-  king_safety: "Segurança do rei",
-  conversion: "Conversão de vantagem",
-  endgame: "Final",
-  other: "Outro",
+  hanging_piece: "Hanging piece",
+  simple_tactic: "Simple tactic",
+  opening_principle: "Opening principle",
+  king_safety: "King safety",
+  conversion: "Converting an advantage",
+  endgame: "Endgame",
+  other: "Other",
 };
+
+/** Languages the coach can write in. The interface itself is in English. */
+export const COACH_LANGUAGES = { en: "English", "pt-BR": "Brazilian Portuguese" } as const;

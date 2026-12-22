@@ -97,7 +97,7 @@ function assertConsistent(entry: Backup["games"][number]) {
     plies > 0 &&
     (!data || (data.evals.length === plies + 1 && data.moves.length === plies && data.moves.every((move, i) => move.ply === i + 1))) &&
     [...(saved?.moments ?? []), ...training].every(({ ply }) => ply >= 1 && ply <= plies);
-  if (!valid) throw new AppError("bad_backup", `O backup tem uma partida inconsistente (${entry.game.id}).`, 400);
+  if (!valid) throw new AppError("bad_backup", `The backup has an inconsistent game (${entry.game.id}).`, 400);
 }
 
 /**
@@ -106,7 +106,7 @@ function assertConsistent(entry: Backup["games"][number]) {
  */
 export function importBackup(store: Store, input: unknown): { games: number; analyses: number; lessons: number } {
   const parsed = backup.safeParse(input);
-  if (!parsed.success) throw new AppError("bad_backup", "Este arquivo não é um backup válido do Chess Coach.", 400);
+  if (!parsed.success) throw new AppError("bad_backup", "This file is not a valid Chess Coach backup.", 400);
   parsed.data.games.forEach(assertConsistent);
   const counts = { games: 0, analyses: 0, lessons: 0 };
   store.transaction(() => {

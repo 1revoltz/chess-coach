@@ -32,11 +32,11 @@ function sideLine(label: string, side: SideSummary, moves: GameMove[], color: Co
   const clock = own.at(-1)?.clock ?? null;
   return [
     `${label}: ACPL ${side.acpl}`,
-    count(side.blunders, "capivarada", "capivaradas"),
-    count(side.mistakes, "erro", "erros"),
-    count(side.inaccuracies, "imprecisão", "imprecisões"),
-    ...(timed.length > 0 ? [`${average.toFixed(1)} s por lance`] : []),
-    ...(clock === null ? [] : [`relógio final ${formatClock(clock)}`]),
+    count(side.blunders, "blunder", "blunders"),
+    count(side.mistakes, "mistake", "mistakes"),
+    count(side.inaccuracies, "inaccuracy", "inaccuracies"),
+    ...(timed.length > 0 ? [`${average.toFixed(1)} s per move`] : []),
+    ...(clock === null ? [] : [`final clock ${formatClock(clock)}`]),
   ].join(", ");
 }
 
@@ -49,17 +49,17 @@ function summary(game: StoredGame, { moves }: ParsedGame, analysis: Analysis): s
     const before = analysis.evals[ply - 1];
     const after = analysis.evals[ply];
     if (move?.color !== me || !before || !after || (judgment !== "blunder" && judgment !== "mistake")) return [];
-    const best = before.line[0] ? `, melhor ${before.line[0]}` : "";
+    const best = before.line[0] ? `, best ${before.line[0]}` : "";
     const time = move.spent === null ? "" : `, ${move.spent} s`;
-    return `${JUDGMENT_LABEL[judgment]} ${moveLabel(ply, move.san)} (${formatScore(before.score)} para ${formatScore(after.score)}${best}${time})`;
+    return `${JUDGMENT_LABEL[judgment]} ${moveLabel(ply, move.san)} (${formatScore(before.score)} to ${formatScore(after.score)}${best}${time})`;
   });
   return [
-    `RESUMO. Joguei de ${me === "w" ? "brancas" : "pretas"}. ${OUTCOME_LABEL[game.outcome]} (${game.result}).`,
-    ...(game.opening ? [`Abertura: ${game.opening}.`] : []),
-    `Análise: ${analysis.engine}, profundidade ${analysis.depth}. Avaliações do ponto de vista das brancas.`,
-    `${sideLine("Eu", mine, moves, me)}.`,
-    `${sideLine("Adversário", theirs, moves, me === "w" ? "b" : "w")}.`,
-    errors.length > 0 ? `Meus erros: ${errors.join("; ")}.` : "Nenhum erro ou capivarada meu.",
+    `SUMMARY. I played ${me === "w" ? "White" : "Black"}. ${OUTCOME_LABEL[game.outcome]} (${game.result}).`,
+    ...(game.opening ? [`Opening: ${game.opening}.`] : []),
+    `Analysis: ${analysis.engine}, depth ${analysis.depth}. Evaluations from White's point of view.`,
+    `${sideLine("Me", mine, moves, me)}.`,
+    `${sideLine("Opponent", theirs, moves, me === "w" ? "b" : "w")}.`,
+    errors.length > 0 ? `My errors: ${errors.join("; ")}.` : "I made no mistakes or blunders.",
   ].join("\n");
 }
 
@@ -84,7 +84,7 @@ export function annotatedPgn(game: StoredGame, parsed: ParsedGame, analysis: Ana
       ...(move.clock === null ? [] : [`[%clk ${formatClock(move.clock)}]`]),
     ].join(" ");
     const best = judgment && before?.line[0];
-    const note = best ? ` ${JUDGMENT_LABEL[judgment]}. Melhor era ${best}.` : "";
+    const note = best ? ` ${JUDGMENT_LABEL[judgment]}. Best was ${best}.` : "";
     const text = comment(tags + note).trim();
     const number = `${Math.ceil(move.ply / 2)}${move.color === "w" ? "." : "..."}`;
     return [

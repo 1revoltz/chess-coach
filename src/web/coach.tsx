@@ -7,8 +7,8 @@ function Unverified({ moves }: { moves: string[] }) {
   if (moves.length === 0) return null;
   return (
     <p class="notice warning">
-      Cuidado: o coach citou {moves.join(", ")}, que não {moves.length === 1 ? "está" : "estão"} na partida nem na
-      análise do Stockfish. Desconfie dessa parte.
+      Careful: the coach mentioned {moves.join(", ")}, which {moves.length === 1 ? "is" : "are"} not in the game or in the
+      Stockfish analysis. Do not trust that part.
     </p>
   );
 }
@@ -43,7 +43,7 @@ export function CoachPanel(props: {
     }
   };
   const askLesson = () => {
-    if (lesson && !confirm("Pedir uma lição nova apaga esta e a conversa. Continuar?")) return;
+    if (lesson && !confirm("A new lesson replaces this one and deletes the conversation. Continue?")) return;
     void run("lesson", `/api/games/${game.id}/coach`);
   };
 
@@ -53,23 +53,23 @@ export function CoachPanel(props: {
         <h2>Coach</h2>
         {analysis && (
           <button class={lesson ? "" : "primary"} disabled={waiting} onClick={askLesson}>
-            {busy === "lesson" ? "O coach está analisando…" : lesson ? "Pedir nova lição" : "Explicar meus erros"}
+            {busy === "lesson" ? "The coach is analyzing…" : lesson ? "Ask for a new lesson" : "Explain my mistakes"}
           </button>
         )}
-        {lesson && <span class="muted small">modelo: {lesson.model}</span>}
+        {lesson && <span class="muted small">model: {lesson.model}</span>}
       </div>
-      {!analysis && <p class="muted">O coach precisa da análise do Stockfish primeiro.</p>}
-      {status.coach.simulated && <p class="notice warning"><b>Coach simulado.</b> As respostas são de teste, não do Claude.</p>}
+      {!analysis && <p class="muted">The coach needs the Stockfish analysis first.</p>}
+      {status.coach.simulated && <p class="notice warning"><b>Simulated coach.</b> The answers are test data, not from Claude.</p>}
       {analysis && !lesson && !waiting && (
-        <p class="muted">Usa o seu plano Claude, e só quando você clicar. Pode levar cerca de um minuto.</p>
+        <p class="muted">Uses your Claude plan, and only when you click. It can take about a minute.</p>
       )}
       {detail.coachBusy && busy === null && (
-        <p class="muted">O coach ainda está respondendo. <button onClick={reload}>Atualizar</button></p>
+        <p class="muted">The coach is still answering. <button onClick={reload}>Refresh</button></p>
       )}
       {error && <p class="notice error" role="alert">{error}</p>}
       {lesson && (
         <div class="lesson">
-          {lesson.simulated && !status.coach.simulated && <p class="notice warning">Esta lição veio do coach simulado.</p>}
+          {lesson.simulated && !status.coach.simulated && <p class="notice warning">This lesson came from the simulated coach.</p>}
           <p class="summary">{lesson.summary}</p>
           <Unverified moves={lesson.unverifiedMoves} />
           <ol>
@@ -80,29 +80,29 @@ export function CoachPanel(props: {
                 <li key={moment.ply}>
                   <h3>
                     <button onClick={() => onSelect(moment.ply)}>
-                      Lance {Math.ceil(moment.ply / 2)}: joguei {move?.san}{best ? `, melhor era ${best}` : ""}
+                      Move {Math.ceil(moment.ply / 2)}: I played {move?.san}{best ? `, best was ${best}` : ""}
                     </button>{" "}
                     <span class="muted small">{MOMENT_CATEGORIES[moment.category]}</span>
                   </h3>
                   <p>{moment.explanation}</p>
                   <p>{moment.betterWhy}</p>
-                  <p class="check"><b>Pergunte-se:</b> {moment.checkQuestion}</p>
+                  <p class="check"><b>Ask yourself:</b> {moment.checkQuestion}</p>
                 </li>
               );
             })}
           </ol>
-          {lesson.timeUsage && <p><b>Tempo:</b> {lesson.timeUsage}</p>}
-          <p class="takeaway"><b>Lição:</b> {lesson.lesson}</p>
+          {lesson.timeUsage && <p><b>Clock:</b> {lesson.timeUsage}</p>}
+          <p class="takeaway"><b>Lesson:</b> {lesson.lesson}</p>
           <p>
-            <b>Treino:</b>{" "}
+            <b>Practice:</b>{" "}
             <a href={`https://lichess.org/training/${lesson.puzzleTheme}`} target="_blank" rel="noreferrer">
-              puzzles de {PUZZLE_THEMES[lesson.puzzleTheme] ?? lesson.puzzleTheme} no Lichess
+              {PUZZLE_THEMES[lesson.puzzleTheme] ?? lesson.puzzleTheme} puzzles on Lichess
             </a>
           </p>
           <div class="chat" aria-live="polite">
             {messages.map((message, index) => (
               <div key={index} class={`message ${message.role}`}>
-                <b>{message.role === "user" ? "Você" : "Coach"}</b>
+                <b>{message.role === "user" ? "You" : "Coach"}</b>
                 <p>{message.text}</p>
                 <Unverified moves={message.unverifiedMoves} />
               </div>
@@ -115,19 +115,19 @@ export function CoachPanel(props: {
             }}
           >
             <label>
-              Pergunte ao coach
+              Ask the coach
               <textarea
                 rows={2} maxLength={2000} required value={question}
                 onInput={(event) => setQuestion(event.currentTarget.value)}
               />
               {viewed && (
                 <small class="muted">
-                  O coach também vê o lance aberto no tabuleiro: {Math.ceil(viewed.ply / 2)}
+                  The coach also sees the move open on the board: {Math.ceil(viewed.ply / 2)}
                   {viewed.color === "w" ? "." : "..."}{viewed.san}
                 </small>
               )}
             </label>
-            <button class="primary" disabled={waiting}>{busy === "question" ? "Respondendo…" : "Perguntar"}</button>
+            <button class="primary" disabled={waiting}>{busy === "question" ? "Answering…" : "Ask"}</button>
           </form>
         </div>
       )}

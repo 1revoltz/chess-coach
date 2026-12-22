@@ -29,22 +29,22 @@ function Activity(props: { status: AppStatus; refresh: () => Promise<void>; home
     <div class="activity" aria-live="polite">
       {status.usingSamples && (
         <p class="notice warning">
-          <b>Partidas de exemplo.</b> Não são suas. Elas somem quando a importação do Chess.com funcionar.
+          <b>Sample games.</b> They are not yours. They disappear once the Chess.com import works.
         </p>
       )}
       {imported.running && (
         <p class="notice">
-          Importando do Chess.com: mês {imported.monthsDone} de {imported.monthsTotal || "?"}, {imported.newGames} novas.
+          Importing from Chess.com: month {imported.monthsDone} of {imported.monthsTotal || "?"}, {imported.newGames} new.
         </p>
       )}
       {home && !imported.running && imported.error && <p class="notice error">{imported.error} {imported.message}</p>}
       {home && !imported.running && !imported.error && imported.message && <p class="notice">{imported.message}</p>}
       {analysis.current && (
         <p class="notice">
-          Analisando com Stockfish: {Math.round((100 * analysis.current.done) / analysis.current.total)}%
-          {analysis.queued.length > 0 && ` · ${analysis.queued.length} na fila`}{" "}
+          Analyzing with Stockfish: {Math.round((100 * analysis.current.done) / analysis.current.total)}%
+          {analysis.queued.length > 0 && ` · ${analysis.queued.length} queued`}{" "}
           <progress max={analysis.current.total} value={analysis.current.done} />{" "}
-          <button onClick={() => void api("POST", "/api/analysis/cancel").then(refresh)}>Parar</button>
+          <button onClick={() => void api("POST", "/api/analysis/cancel").then(refresh)}>Stop</button>
         </p>
       )}
       {analysis.error && <p class="notice error">{analysis.error}</p>}
@@ -52,7 +52,7 @@ function Activity(props: { status: AppStatus; refresh: () => Promise<void>; home
   );
 }
 
-const PAGES = [["", "Partidas"], ["training", "Treino"], ["patterns", "Padrões"], ["settings", "Configurações"]] as const;
+const PAGES = [["", "Games"], ["training", "Training"], ["patterns", "Patterns"], ["settings", "Settings"]] as const;
 
 function Root() {
   const route = useHash();
@@ -71,7 +71,7 @@ function Root() {
       <main>
         {offline && <p class="notice error" role="alert">{offline}</p>}
         {status && <Activity status={status} refresh={refresh} home={page === ""} />}
-        {!status ? <p class="muted">Carregando…</p>
+        {!status ? <p class="muted">Loading…</p>
           : page === "game" && id ? <GamePage key={id} id={id} status={status} refresh={refresh} />
           : page === "training" ? <TrainingPage />
           : page === "patterns" ? <PatternsPage />

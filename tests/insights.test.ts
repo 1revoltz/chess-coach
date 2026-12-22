@@ -64,7 +64,7 @@ describe("patterns", () => {
     expect(data).toMatchObject({ blundersPerGame: 0.8, record: { wins: 1, draws: 0, losses: 4 } });
     expect(data?.phases[0]).toMatchObject({ phase: "opening", moves: 11, blunders: 4 });
     expect(data?.openings.map(({ key, games: count, losses }) => [key, count, losses])).toEqual([
-      ["Kings Pawn Opening (pretas)", 4, 4], ["Kings Pawn Opening (brancas)", 1, 0],
+      ["Kings Pawn Opening (Black)", 4, 4], ["Kings Pawn Opening (White)", 1, 0],
     ]);
     expect(data?.recent.map((point) => point.gameId)).toEqual(["w", "g3", "g2", "g1", "g0"]);
   });
@@ -72,7 +72,7 @@ describe("patterns", () => {
   it("groups opening variations", () => {
     expect(openingFamily("Pirc Defense Classical Quiet Chigorin Line")).toBe("Pirc Defense");
     expect(openingFamily("Queens Pawn Opening Accelerated London System")).toBe("Queens Pawn Opening");
-    expect(openingFamily(null)).toBe("Sem nome");
+    expect(openingFamily(null)).toBe("Unnamed");
   });
 });
 
@@ -157,12 +157,12 @@ describe("backup", () => {
   });
 
   it("rejects other files and inconsistent games, changing nothing", () => {
-    expect(() => importBackup(store, { hello: 1 })).toThrow("não é um backup");
+    expect(() => importBackup(store, { hello: 1 })).toThrow("not a valid Chess Coach backup");
     save(queenHangs("a"));
     const data = JSON.parse(JSON.stringify(exportBackup(store)));
     data.games.push({ ...data.games[0], game: { ...data.games[0].game, id: "b", pgn: "1. e4 *" } });
     const empty = new Store(":memory:");
-    expect(() => importBackup(empty, data)).toThrow("inconsistente (b)");
+    expect(() => importBackup(empty, data)).toThrow("inconsistent game (b)");
     expect(empty.countGames("me_player")).toBe(0);
     empty.close();
   });
@@ -170,7 +170,7 @@ describe("backup", () => {
 
 it("ships valid samples without real players", () => {
   const { games } = JSON.parse(readFileSync(path.join(ROOT, "samples", "games.json"), "utf8")) as { games: unknown[] };
-  const parsed = games.map((game) => toStoredGame(game, "voce-exemplo"));
+  const parsed = games.map((game) => toStoredGame(game, "sample-player"));
   expect(parsed.length).toBeGreaterThanOrEqual(5);
-  for (const game of parsed) expect(`${game?.white} ${game?.black}`).toMatch(/oponente-\d/);
+  for (const game of parsed) expect(`${game?.white} ${game?.black}`).toMatch(/opponent-\d/);
 });

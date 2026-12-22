@@ -84,3 +84,12 @@ Choices made while building without someone to ask. Newest stage last.
 
 - `npm start` always builds first: a few seconds more, but never an old build after `git pull`.
 - CI runs on Linux and Windows. The test with a real Stockfish only runs on Linux.
+
+## Language and privacy
+
+- The whole project is in English: interface, messages, prompts, coach rules and docs. Only the coach's
+  answers have a language setting, from a fixed list, with English as the default.
+- The language is sent with every prompt, because a resumed session keeps the system prompt it started with.
+- Dates and numbers follow the browser's locale.
+- `CLAUDE.md` is in the repository because it only holds project rules that help any contributor. Personal
+  notes go in `CLAUDE.local.md`, which git ignores.

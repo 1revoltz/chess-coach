@@ -19,14 +19,14 @@ function Welcome({ refresh }: { refresh: () => Promise<void> }) {
   };
   return (
     <section class="card welcome">
-      <h1>Bem-vindo ao Chess Coach</h1>
-      <p>Digite seu usuário do Chess.com. Suas partidas ficam só neste computador.</p>
+      <h1>Welcome to Chess Coach</h1>
+      <p>Enter your Chess.com username. Your games stay on this computer.</p>
       <form onSubmit={(event) => void submit(event)}>
         <label>
-          Usuário do Chess.com
+          Chess.com username
           <input value={username} onInput={(event) => setUsername(event.currentTarget.value)} required autofocus />
         </label>
-        <button class="primary">Importar partidas</button>
+        <button class="primary">Import games</button>
       </form>
       {error && <p class="notice error" role="alert">{error}</p>}
     </section>
@@ -45,7 +45,7 @@ export function GamesPage({ status, refresh }: { status: AppStatus; refresh: () 
 
   if (!status.settings.username && !status.usingSamples) return <Welcome refresh={refresh} />;
   if (error) return <p class="notice error">{error}</p>;
-  if (!games) return <p class="muted">Carregando…</p>;
+  if (!games) return <p class="muted">Loading…</p>;
 
   const run = (url: string, body?: unknown) => {
     setActionError(null);
@@ -62,45 +62,45 @@ export function GamesPage({ status, refresh }: { status: AppStatus; refresh: () 
   return (
     <section>
       <div class="toolbar">
-        <h1>Partidas</h1>
+        <h1>Games</h1>
         <button class="primary" disabled={status.import.running} onClick={() => run("/api/import")}>
-          {status.import.running ? "Importando…" : "Buscar partidas novas"}
+          {status.import.running ? "Importing…" : "Get new games"}
         </button>
         {pending > 0 && (
           <button onClick={() => run("/api/analysis", { limit: 10 })}>
-            Analisar mais {Math.min(10, pending)}
+            Analyze {Math.min(10, pending)} more
           </button>
         )}
       </div>
       {actionError && <p class="notice error" role="alert">{actionError}</p>}
       <div class="filters">
         <label>
-          Resultado{" "}
+          Result{" "}
           <select value={outcome} onChange={(event) => setOutcome(event.currentTarget.value as Outcome | "all")}>
-            <option value="all">Todos</option>
-            <option value="win">Vitórias</option>
-            <option value="loss">Derrotas</option>
-            <option value="draw">Empates</option>
+            <option value="all">All</option>
+            <option value="win">Wins</option>
+            <option value="loss">Losses</option>
+            <option value="draw">Draws</option>
           </select>
         </label>
         <label>
-          Ritmo{" "}
+          Time control{" "}
           <select value={timeClass} onChange={(event) => setTimeClass(event.currentTarget.value)}>
-            <option value="all">Todos</option>
+            <option value="all">All</option>
             {classes.map((value) => <option key={value} value={value}>{formatTimeClass(value)}</option>)}
           </select>
         </label>
-        <span class="muted">{plural(visible.length, "partida", "partidas")}</span>
+        <span class="muted">{plural(visible.length, "game", "games")}</span>
       </div>
       {visible.length === 0 ? (
-        <p class="card muted">Nenhuma partida aqui ainda.</p>
+        <p class="card muted">No games here yet.</p>
       ) : (
         <div class="table-scroll">
           <table class="games">
             <thead>
               <tr>
-                <th>Data</th><th>Resultado</th><th>Adversário</th><th>Abertura</th><th>Ritmo</th>
-                <th class="num">ACPL</th><th class="num">Capivaradas</th><th class="num">Erros</th><th>Coach</th>
+                <th>Date</th><th>Result</th><th>Opponent</th><th>Opening</th><th>Time control</th>
+                <th class="num">ACPL</th><th class="num">Blunders</th><th class="num">Mistakes</th><th>Coach</th>
               </tr>
             </thead>
             <tbody>
@@ -113,7 +113,7 @@ export function GamesPage({ status, refresh }: { status: AppStatus; refresh: () 
                     <td><span class={`badge ${game.outcome}`}>{OUTCOME_LABEL[game.outcome]}</span></td>
                     <td>
                       <a href={`#/game/${game.id}`}>{white ? game.black : game.white}</a>{" "}
-                      <span class="muted">{rating ?? ""} · você de {white ? "brancas" : "pretas"}</span>
+                      <span class="muted">{rating ?? ""} · you played {white ? "White" : "Black"}</span>
                     </td>
                     <td>{game.opening ?? "—"}</td>
                     <td>{formatTimeClass(game.timeClass)}</td>
@@ -126,11 +126,11 @@ export function GamesPage({ status, refresh }: { status: AppStatus; refresh: () 
                     ) : (
                       <td colSpan={3} class="muted center">
                         {status.analysis.current?.gameId === game.id
-                          ? "analisando…"
-                          : waiting.has(game.id) ? "na fila" : "sem análise"}
+                          ? "analyzing…"
+                          : waiting.has(game.id) ? "queued" : "not analyzed"}
                       </td>
                     )}
-                    <td>{game.hasLesson ? "✓ lição" : ""}</td>
+                    <td>{game.hasLesson ? "✓ lesson" : ""}</td>
                   </tr>
                 );
               })}

@@ -40,15 +40,15 @@ export class Importer {
     try {
       await this.importAll(username);
       const { newGames, skipped } = this.status;
-      const extra = skipped > 0 ? ` ${skipped} ignoradas (variantes ou partidas sem lances).` : "";
+      const extra = skipped > 0 ? ` ${skipped} skipped (variants or games without moves).` : "";
       this.status.message =
-        newGames === 0 ? `Nenhuma partida nova.${extra}` : `${newGames} partidas novas importadas.${extra}`;
+        newGames === 0 ? `No new games.${extra}` : `Imported ${newGames} new ${newGames === 1 ? "game" : "games"}.${extra}`;
     } catch (error) {
       this.status.error = errorMessage(error);
       const unreachable = error instanceof AppError && error.code === "api_unreachable";
       if (unreachable && this.store.countGames(username) === 0) {
         loadSamples(this.store);
-        this.status.message = "Carreguei partidas de exemplo para você testar o app. Elas não são suas.";
+        this.status.message = "Sample games were loaded so you can try the app. They are not yours.";
       }
     } finally {
       this.status.running = false;
