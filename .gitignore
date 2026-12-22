@@ -155,3 +155,11 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Chess Coach: personal data and local binaries never go to git
+/data/
+/engines/*
+!/engines/README.md
+*.sqlite
+*.sqlite-*
+*.db
