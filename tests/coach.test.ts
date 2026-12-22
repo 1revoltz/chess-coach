@@ -264,6 +264,7 @@ describe("coach API", () => {
     const lesson = await server.request("POST", "/api/games/mate/coach");
     expect(lesson.status).toBe(200);
     expect(lesson.body.moments).toMatchObject([{ ply: 6, category: "hanging_piece" }]);
+    expect(lesson.body).toMatchObject({ decisivePhase: "middlegame", mainError: "hanging_piece" });
 
     const answer = await server.request("POST", "/api/games/mate/coach/messages", { question: "Why?", ply: 6 });
     expect(answer.body.role).toBe("coach");

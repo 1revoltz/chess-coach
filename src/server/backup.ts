@@ -1,4 +1,6 @@
 import { z } from "zod";
+import type { DecisivePhase, MainError } from "../shared/labels.js";
+import { DECISIVE_PHASES, MAIN_ERRORS } from "../shared/labels.js";
 import { type StoredGame, type Store, SAMPLE_USER } from "./db.js";
 import { AppError } from "./errors.js";
 import { parseGame } from "./pgn.js";
@@ -30,6 +32,9 @@ const lesson = z.object({
     checkQuestion: z.string(),
   })),
   timeUsage: z.string().nullable(), lesson: z.string(), puzzleTheme: z.string(),
+  // Missing in backups made before the game log.
+  decisivePhase: z.enum(Object.keys(DECISIVE_PHASES) as [DecisivePhase]).nullable().default(null),
+  mainError: z.enum(Object.keys(MAIN_ERRORS) as [MainError]).nullable().default(null),
   unverifiedMoves: z.array(z.string()),
 });
 const message = z.object({
@@ -64,7 +69,7 @@ const backup = z.object({
 export type Backup = z.infer<typeof backup>;
 
 /** Everything about the current user's games. Coach session ids stay out: they only work on this machine. */
-export function exportBackup(store: Store): Backup {
+export function exportBackup(store: Store): z.input<typeof backup> {
   const username = store.settings().username.toLowerCase();
   const training = Map.groupBy(store.trainingRows(), (row) => row.gameId);
   return {

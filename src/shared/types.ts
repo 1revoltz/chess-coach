@@ -1,4 +1,4 @@
-import type { COACH_LANGUAGES } from "./labels.js";
+import type { COACH_LANGUAGES, DecisivePhase, MainError } from "./labels.js";
 import type { Color, Judgment, Score } from "./score.js";
 
 export type Phase = "opening" | "middlegame" | "endgame";
@@ -90,6 +90,10 @@ export interface Lesson {
   timeUsage: string | null;
   lesson: string;
   puzzleTheme: string;
+  /** Null or missing in lessons written before the log existed. */
+  decisivePhase?: DecisivePhase | null;
+  /** Also null when the player made no relevant error. */
+  mainError?: MainError | null;
   /** Moves the coach mentioned that are not in the game or in the engine lines. */
   unverifiedMoves: string[];
 }
@@ -175,6 +179,31 @@ export interface Patterns {
     phases: { phase: Phase; moves: number; acpl: number; blunders: number; mistakes: number }[];
     openings: PatternBucket[];
   } | null;
+}
+
+export interface LogRow {
+  gameId: string;
+  endTime: number;
+  outcome: Outcome;
+  color: Color;
+  opening: string | null;
+  decisivePhase: DecisivePhase | null;
+  mainError: MainError | null;
+  blunders: number;
+  mistakes: number;
+  acpl: number;
+  myRating: number | null;
+  opponentRating: number | null;
+  timeControl: string;
+  lesson: string | null;
+  url: string | null;
+  /** My clock at the end, in seconds. */
+  clockLeft: number | null;
+}
+
+export interface GameLog {
+  summary: { games: number; scorePercent: number; blundersPerGame: number; acpl: number } | null;
+  rows: LogRow[];
 }
 
 export interface TrainingPosition {

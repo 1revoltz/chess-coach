@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { MOMENT_CATEGORIES, PUZZLE_THEMES } from "../shared/labels.js";
+import { DECISIVE_PHASES, MAIN_ERRORS, MOMENT_CATEGORIES, PUZZLE_THEMES } from "../shared/labels.js";
 import type { AppStatus, GameDetail } from "../shared/types.js";
 import { api, messageOf } from "./api.js";
 
@@ -93,6 +93,12 @@ export function CoachPanel(props: {
           </ol>
           {lesson.timeUsage && <p><b>Clock:</b> {lesson.timeUsage}</p>}
           <p class="takeaway"><b>Lesson:</b> {lesson.lesson}</p>
+          {(lesson.decisivePhase || lesson.mainError) && (
+            <p>
+              {lesson.decisivePhase && <><b>Decisive phase:</b> {DECISIVE_PHASES[lesson.decisivePhase]}{" "}</>}
+              {lesson.mainError && <><b>Main error:</b> {MAIN_ERRORS[lesson.mainError]}</>}
+            </p>
+          )}
           <p>
             <b>Practice:</b>{" "}
             <a href={`https://lichess.org/training/${lesson.puzzleTheme}`} target="_blank" rel="noreferrer">

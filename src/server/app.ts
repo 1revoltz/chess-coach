@@ -9,8 +9,9 @@ import { type Config, ROOT } from "./config.js";
 import { SAMPLE_USER, Store, type StoredGame, toSummary } from "./db.js";
 import { AppError, errorMessage } from "./errors.js";
 import { annotatedPgn } from "./export.js";
-import { assertLocalRequest, readJsonBody, sendFile, sendJson } from "./http.js";
+import { assertLocalRequest, Download, readJsonBody, sendDownload, sendFile, sendJson } from "./http.js";
 import { Importer } from "./importer.js";
+import { buildLog, isoDate, logToCsv } from "./log.js";
 import { computePatterns } from "./patterns.js";
 import { parseGame } from "./pgn.js";
 import { AnalysisQueue } from "./queue.js";
@@ -115,7 +116,9 @@ export class App {
       const match = url.pathname.match(pattern);
       if (!match || method !== request.method) continue;
       const body = method === "GET" ? {} : await readJsonBody(request, maxBody ?? SMALL_BODY);
-      return sendJson(response, 200, (await handler({ params: match.slice(1), body })) ?? { ok: true });
+      const result = await handler({ params: match.slice(1), body });
+      if (result instanceof Download) return sendDownload(response, result);
+      return sendJson(response, 200, result ?? { ok: true });
     }
     throw new AppError("not_found", "Address not found.", 404);
   }
@@ -178,6 +181,10 @@ export class App {
         return this.status();
       }],
       ["GET", /^\/api\/patterns$/, () => this.patterns()],
+      ["GET", /^\/api\/log$/, () => buildLog(this.store)],
+      ["GET", /^\/api\/log\.csv$/, () => new Download(
+        `chess-coach-log-${isoDate(Date.now() / 1000)}.csv`, "text/csv; charset=utf-8", logToCsv(buildLog(this.store)),
+      )],
       ["GET", /^\/api\/training$/, () => this.trainer.next()],
       ["POST", /^\/api\/training$/, ({ body }) => {
         const { gameId, ply, uci } = parseBody(attemptSchema, body);

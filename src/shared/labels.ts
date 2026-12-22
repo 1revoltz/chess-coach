@@ -55,5 +55,28 @@ export const MOMENT_CATEGORIES: Record<string, string> = {
   other: "Other",
 };
 
+/** Where the game was decided. "Time" is for games decided by the clock rather than on the board. */
+export const DECISIVE_PHASES = {
+  opening: "Opening",
+  middlegame: "Middlegame",
+  endgame: "Endgame",
+  time: "Time",
+} as const;
+
+/** The player's main error in a game, for the log. */
+export const MAIN_ERRORS = {
+  hanging_piece: "Hanging piece",
+  missed_tactic: "Missed tactic",
+  opening_principles: "Opening principles",
+  unsafe_king: "Unsafe king",
+  misplayed_endgame: "Misplayed endgame",
+  conversion: "Converting an advantage",
+  time: "Time",
+  other: "Other",
+} as const;
+
+export type DecisivePhase = keyof typeof DECISIVE_PHASES;
+export type MainError = keyof typeof MAIN_ERRORS;
+
 /** Languages the coach can write in. The interface itself is in English. */
 export const COACH_LANGUAGES = { en: "English", "pt-BR": "Brazilian Portuguese" } as const;
