@@ -124,3 +124,22 @@ Choices made while building without someone to ask. Newest stage last.
   saved as an empty guess and the coach is not told about it.
 - Errors are mistakes and blunders, as in the rest of the app. A marked inaccuracy gets its own line instead
   of counting as right or wrong.
+
+## Rating
+
+- The chart uses every imported game, analyzed or not, one time class at a time, because their ratings are
+  separate scales. The scale does not start at zero: a change of 50 points would be invisible.
+- Games are evenly spaced, like in the other charts. Dates are on the axis and in the tooltip.
+
+## Coach usage
+
+- Tokens come from Claude Code's own result, per call. Tokens sent include the cached ones.
+- Shown in tokens, not money: the plan is not billed per token, and prices would go out of date.
+- Answers the app rejects are counted; calls that end in an error are not, nor are simulated ones. Calls made
+  before this existed are not recovered.
+- Usage is about this computer, so it is not in the backup.
+
+## Skill
+
+- The skill has no record of past games: the app keeps it. It is generic, and takes the level and the language
+  from the player.

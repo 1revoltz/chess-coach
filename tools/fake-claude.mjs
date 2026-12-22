@@ -17,8 +17,9 @@ if (process.env.FAKE_CLAUDE_LOG) {
 }
 
 const session = option("--resume") ?? randomUUID();
+const usage = { input_tokens: 2, cache_creation_input_tokens: 900, cache_read_input_tokens: 98, output_tokens: 200 };
 const print = (fields) =>
-  console.log(JSON.stringify({ type: "result", subtype: "success", is_error: false, session_id: session, ...fields }));
+  console.log(JSON.stringify({ type: "result", subtype: "success", is_error: false, session_id: session, usage, ...fields }));
 const fail = (result) => {
   print({ is_error: true, result });
   process.exit(1);

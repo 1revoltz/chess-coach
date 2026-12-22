@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import { DECISIVE_PHASES, MAIN_ERRORS, MOMENT_CATEGORIES, PUZZLE_THEMES } from "../shared/labels.js";
 import type { AppStatus, GameDetail } from "../shared/types.js";
 import { api, messageOf } from "./api.js";
+import { describeUsage } from "./usage.js";
 
 function Unverified({ moves }: { moves: string[] }) {
   if (moves.length === 0) return null;
@@ -22,7 +23,7 @@ export function CoachPanel(props: {
   reload: () => void;
 }) {
   const { detail, status, ply, onSelect, reload } = props;
-  const { lesson, messages, moves, game, analysis } = detail;
+  const { lesson, messages, moves, game, analysis, usage } = detail;
   const [busy, setBusy] = useState<"lesson" | "question" | null>(null);
   const [question, setQuestion] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +58,7 @@ export function CoachPanel(props: {
           </button>
         )}
         {lesson && <span class="muted small">model: {lesson.model}</span>}
+        {usage && <span class="muted small">this game: {describeUsage(usage)}</span>}
       </div>
       {!analysis && <p class="muted">The coach needs the Stockfish analysis first.</p>}
       {status.coach.simulated && <p class="notice warning"><b>Simulated coach.</b> The answers are test data, not from Claude.</p>}
