@@ -92,7 +92,7 @@ table { border-collapse: collapse; }
 .verdict button { margin-top: .4rem; }
 .verdict.mistake { border-left-color: var(--serious); }
 .verdict.blunder { border-left-color: var(--critical); }
-.columns { display: grid; grid-template-columns: minmax(230px, 1fr) minmax(230px, 1fr); gap: 1rem; align-items: start; }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 1rem; align-items: start; }
 .moves { position: relative; max-height: 330px; overflow-y: auto; background: var(--surface); border: 1px solid var(--grid); border-radius: 10px; padding: .4rem; }
 .moves .row { display: grid; grid-template-columns: 2.2rem 1fr 1fr; align-items: center; }
 .move { border: 0; border-radius: 5px; background: none; text-align: left; padding: .2rem .4rem; display: flex; flex-wrap: wrap; gap: 0 .4rem; align-items: baseline; }
@@ -134,7 +134,7 @@ table { border-collapse: collapse; }
 .tooltip { position: absolute; top: 4px; pointer-events: none; background: var(--surface); border: 1px solid var(--axis); border-radius: 7px; padding: .3rem .6rem; font-size: .85rem; white-space: nowrap; box-shadow: 0 2px 8px rgb(0 0 0 / .15); z-index: 2; }
 
 @media (max-width: 900px) {
-  .review, .columns { grid-template-columns: minmax(0, 1fr); }
+  .review { grid-template-columns: minmax(0, 1fr); }
   main { padding: .75rem; }
 }
 
