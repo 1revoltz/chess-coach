@@ -10,6 +10,8 @@ mistakes with an AI coach powered by Claude Code. The coach can write in English
 - **Import** of all your Chess.com games, with finished months cached.
 - **Review:** board, evaluation graph, inaccuracies, mistakes and blunders by the Lichess thresholds,
   ACPL for both sides and time spent per move. Analysis runs in the background.
+- **Think first:** a new analysis stays hidden until you mark the moves you think were mistakes, or skip. Then
+  you see what you found and what you missed. It can be turned off.
 - **Coach:** one lesson per game, with up to three key moments, a question to ask yourself for each,
   clock usage, one takeaway and a Lichess puzzle theme. You can ask follow-up questions.
 - **Copy for the coach:** the annotated PGN with evaluations, clocks, best moves and a summary.
@@ -78,7 +80,7 @@ Without internet on the first import, the app loads synthetic sample games and s
 
 ## Settings
 
-Username, Stockfish depth, coach model and coach language are on the **Settings** page. Paths, port and other
+Username, Stockfish depth, coach model, coach language and "think first" are on the **Settings** page. Paths, port and other
 options go in a `.env` file: copy [.env.example](.env.example) and edit it.
 
 **Coach rules** are in [coach/rules.md](coach/rules.md). Edit the file freely; the next lesson uses it.

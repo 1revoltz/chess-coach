@@ -175,3 +175,7 @@ main:has(.log) { max-width: 1800px; }
 .focus { margin-bottom: .75rem; }
 details { border-top: 1px solid var(--grid); padding: .5rem 0; }
 summary { cursor: pointer; }
+.guess { display: grid; gap: .6rem; }
+.guess h2, .guess p { margin: 0; }
+.guess .marked { border-color: var(--serious); }
+form label.inline { display: block; }

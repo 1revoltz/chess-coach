@@ -257,6 +257,7 @@ export class Coach {
     const patterns = computePatterns(games.flatMap((entry) => (entry.analysis ? [{ game: entry.game, analysis: entry.analysis }] : [])));
     return buildContext({
       game, parsed, analysis, patterns, recentLessons: this.store.recentLessons(game.username, game.id, 5),
+      guess: this.store.guess(game.id),
     });
   }
 

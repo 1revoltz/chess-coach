@@ -105,6 +105,13 @@ export function SettingsPage({ status, refresh }: { status: AppStatus; refresh: 
           </select>
           <small class="muted">Used for new lessons and answers. Existing ones are not translated.</small>
         </label>
+        <label class="inline">
+          <input
+            type="checkbox" checked={form.guessFirst}
+            onChange={(event) => setForm({ ...form, guessFirst: event.currentTarget.checked })}
+          />{" "}
+          Think first: hide a new analysis until I mark my own mistakes or skip
+        </label>
         <button class="primary">Save</button>
         {message && <p class={`notice ${message.error ? "error" : ""}`} role="status">{message.text}</p>}
       </form>

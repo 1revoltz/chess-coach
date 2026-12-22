@@ -1,7 +1,8 @@
 import { Chess, type Square } from "chess.js";
+import { compareGuesses } from "../../shared/guesses.js";
 import { JUDGMENT_LABEL, OUTCOME_LABEL, PHASE_LABEL } from "../../shared/labels.js";
 import { type Color, opposite, type Score } from "../../shared/score.js";
-import type { Analysis, GameMove, Lesson, Patterns } from "../../shared/types.js";
+import type { Analysis, GameMove, Guess, Lesson, Patterns } from "../../shared/types.js";
 import type { StoredGame } from "../db.js";
 import { moveLabel, type ParsedGame, parseTimeControl } from "../pgn.js";
 
@@ -147,6 +148,19 @@ function timeFacts(moves: GameMove[], timeControl: string, candidates: number[],
   };
 }
 
+/** What the player marked before seeing the analysis. Null when they skipped or were never asked. */
+function guessFacts(moves: GameMove[], analysis: Analysis, guess: Guess | null, me: Color) {
+  if (!guess || guess.plies.length === 0) return null;
+  const result = compareGuesses(guess.plies, moves, analysis.moves, me);
+  const labels = (plies: number[]) => plies.map((ply) => moveLabel(ply, moves[ply - 1]?.san ?? ""));
+  return {
+    marked_and_real_errors: labels(result.found),
+    marked_but_only_inaccuracies: labels(result.small),
+    marked_but_not_errors: labels(result.fine),
+    errors_not_noticed: labels(result.missed),
+  };
+}
+
 function historyFacts(patterns: Patterns, lessons: Lesson[]) {
   if (!patterns.data) return null;
   const { acpl, blundersPerGame, mistakesPerGame, record, phases } = patterns.data;
@@ -190,8 +204,9 @@ export function buildContext(input: {
   analysis: Analysis;
   patterns: Patterns;
   recentLessons: Lesson[];
+  guess?: Guess | null;
 }) {
-  const { game, parsed, analysis, patterns, recentLessons } = input;
+  const { game, parsed, analysis, patterns, recentLessons, guess = null } = input;
   const me = game.myColor;
   const candidates = selectCandidates(parsed.moves, analysis, me);
   const mine = me === "w" ? analysis.white : analysis.black;
@@ -225,6 +240,7 @@ export function buildContext(input: {
         return `${moveLabel(move.ply, move.san)} [${entry ? describeScore(entry.score, me) : "?"}]`;
       }),
       candidates: candidates.map((ply) => momentFacts(parsed.moves, analysis, ply, me)),
+      your_guesses: guessFacts(parsed.moves, analysis, guess, me),
       time: timeFacts(parsed.moves, game.timeControl, candidates, me),
       history: historyFacts(patterns, recentLessons),
     },
