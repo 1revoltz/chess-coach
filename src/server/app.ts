@@ -3,6 +3,7 @@ import path from "node:path";
 import { z } from "zod";
 import type { AppStatus, GameDetail, GameSummary } from "../shared/types.js";
 import { ChessComClient, USERNAME_PATTERN } from "./chesscom.js";
+import { Coach } from "./coach/service.js";
 import { type Config, ROOT } from "./config.js";
 import { SAMPLE_USER, Store, type StoredGame, toSummary } from "./db.js";
 import { AppError, errorMessage } from "./errors.js";
@@ -19,6 +20,10 @@ const settingsSchema = z.object({
   username: z.string().trim().regex(USERNAME_PATTERN).optional(),
   depth: z.number().int().min(8).max(24).optional(),
   coachModel: z.string().trim().regex(/^[A-Za-z0-9][\w.[\]-]{0,79}$/).optional(),
+});
+const questionSchema = z.object({
+  question: z.string().trim().min(1).max(2000),
+  ply: z.number().int().min(1).max(2000).nullish(),
 });
 const batchSchema = z.object({ limit: z.number().int().min(1).max(500) });
 
@@ -42,6 +47,7 @@ export class App {
   readonly server: Server;
   readonly queue: AnalysisQueue;
   readonly importer: Importer;
+  private readonly coach: Coach;
   private readonly config: Config;
   private readonly store: Store;
   private readonly routes: [method: string, pattern: RegExp, handler: Handler, maxBody?: number][];
@@ -51,6 +57,7 @@ export class App {
     this.config = config;
     this.store = store;
     this.queue = new AnalysisQueue(store, config);
+    this.coach = new Coach(store, config);
     this.importer = new Importer(
       store,
       options.client ?? new ChessComClient({ userAgent: config.userAgent }),
@@ -137,6 +144,11 @@ export class App {
         this.queue.add([this.game(params[0] ?? "").id], { first: true });
         return this.status();
       }],
+      ["POST", new RegExp(`^/api/games/${id}/coach$`), ({ params }) => this.coach.createLesson(this.game(params[0] ?? ""))],
+      ["POST", new RegExp(`^/api/games/${id}/coach/messages$`), ({ params, body }) => {
+        const { question, ply } = parseBody(questionSchema, body);
+        return this.coach.reply(this.game(params[0] ?? ""), question, ply ?? null);
+      }],
       ["POST", /^\/api\/analysis$/, ({ body }) => {
         const { limit } = parseBody(batchSchema, body);
         this.queue.add(this.store.unanalyzed(this.store.activeUser(), limit));
@@ -186,7 +198,7 @@ export class App {
       analysis,
       lesson: lesson?.lesson ?? null,
       messages: this.store.messages(id),
-      coachBusy: false,
+      coachBusy: this.coach.isBusy(id),
     };
   }
 }
