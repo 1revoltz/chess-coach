@@ -36,7 +36,7 @@ export function Board({ fen, orientation, lastMove = null, arrows = [], onMove }
       position: fen,
       orientation,
       assetsUrl: "/board-assets/",
-      style: { cssClass: "coach", animationDuration: 180, pieces: { file: "pieces/standard.svg" } },
+      style: { cssClass: "wood", animationDuration: 180, pieces: { file: "pieces/standard.svg" } },
       extensions: [{ class: Markers, props: { autoMarkers: null } }, { class: Arrows }, { class: PromotionDialog }],
     });
     board.current = instance;

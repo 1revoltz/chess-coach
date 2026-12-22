@@ -5,7 +5,9 @@ import type { AppStatus } from "../shared/types.js";
 import { api, useStatus } from "./api.js";
 import { GamePage } from "./game.js";
 import { GamesPage } from "./games.js";
+import { PatternsPage } from "./patterns.js";
 import { SettingsPage } from "./settings.js";
+import { TrainingPage } from "./training.js";
 
 function useHash() {
   const [hash, setHash] = useState(location.hash);
@@ -50,7 +52,7 @@ function Activity(props: { status: AppStatus; refresh: () => Promise<void>; home
   );
 }
 
-const PAGES = [["", "Partidas"], ["settings", "Configurações"]] as const;
+const PAGES = [["", "Partidas"], ["training", "Treino"], ["patterns", "Padrões"], ["settings", "Configurações"]] as const;
 
 function Root() {
   const route = useHash();
@@ -71,6 +73,8 @@ function Root() {
         {status && <Activity status={status} refresh={refresh} home={page === ""} />}
         {!status ? <p class="muted">Carregando…</p>
           : page === "game" && id ? <GamePage key={id} id={id} status={status} refresh={refresh} />
+          : page === "training" ? <TrainingPage />
+          : page === "patterns" ? <PatternsPage />
           : page === "settings" ? <SettingsPage status={status} refresh={refresh} />
           : <GamesPage status={status} refresh={refresh} />}
       </main>

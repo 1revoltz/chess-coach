@@ -17,7 +17,8 @@ export function CoachPanel(props: {
   detail: GameDetail;
   status: AppStatus;
   ply: number;
-  onSelect: (ply: number, before: boolean) => void;
+  /** Opens the position before this ply on the board. */
+  onSelect: (ply: number) => void;
   reload: () => void;
 }) {
   const { detail, status, ply, onSelect, reload } = props;
@@ -78,7 +79,7 @@ export function CoachPanel(props: {
               return (
                 <li key={moment.ply}>
                   <h3>
-                    <button onClick={() => onSelect(moment.ply, true)}>
+                    <button onClick={() => onSelect(moment.ply)}>
                       Lance {Math.ceil(moment.ply / 2)}: joguei {move?.san}{best ? `, melhor era ${best}` : ""}
                     </button>{" "}
                     <span class="muted small">{MOMENT_CATEGORIES[moment.category]}</span>

@@ -2,6 +2,59 @@ import { useState } from "preact/hooks";
 import type { AppStatus } from "../shared/types.js";
 import { api, messageOf } from "./api.js";
 
+function BackupCard({ refresh }: { refresh: () => Promise<void> }) {
+  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  const save = async () => {
+    try {
+      const data = await api<unknown>("GET", "/api/backup");
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `chess-coach-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch (failure) {
+      setMessage({ text: messageOf(failure), error: true });
+    }
+  };
+  const load = async (input: HTMLInputElement) => {
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      let content: unknown;
+      try {
+        content = JSON.parse(await file.text());
+      } catch {
+        throw new Error("Este arquivo não é um JSON válido.");
+      }
+      const added = await api<{ games: number; analyses: number; lessons: number }>("POST", "/api/backup", content);
+      await refresh();
+      setMessage({
+        text: `Importado: ${added.games} partidas, ${added.analyses} análises e ${added.lessons} lições novas.`,
+        error: false,
+      });
+    } catch (failure) {
+      setMessage({ text: messageOf(failure), error: true });
+    } finally {
+      input.value = "";
+    }
+  };
+  return (
+    <div class="card">
+      <h2>Backup</h2>
+      <p>Um arquivo JSON com partidas, análises, lições e treino. Importar só acrescenta: nada seu é substituído.</p>
+      <div class="controls">
+        <button onClick={() => void save()}>Exportar JSON</button>
+        <label>
+          Importar JSON{" "}
+          <input type="file" accept=".json,application/json" onChange={(event) => void load(event.currentTarget)} />
+        </label>
+      </div>
+      {message && <p class={`notice ${message.error ? "error" : ""}`} role="status">{message.text}</p>}
+    </div>
+  );
+}
+
 export function SettingsPage({ status, refresh }: { status: AppStatus; refresh: () => Promise<void> }) {
   const [form, setForm] = useState(status.settings);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
@@ -62,6 +115,7 @@ export function SettingsPage({ status, refresh }: { status: AppStatus; refresh: 
         </p>
         <p class="muted small">Por segurança, os caminhos dos programas só mudam no arquivo .env, não por esta página.</p>
       </div>
+      <BackupCard refresh={refresh} />
     </section>
   );
 }

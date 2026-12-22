@@ -80,9 +80,9 @@ table { border-collapse: collapse; }
 .board-column, .side-column { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; min-width: 0; }
 .board-row { display: flex; gap: .5rem; }
 .board { flex: 1; min-width: 0; aspect-ratio: 1; }
-.cm-chessboard.coach .board .square.white { fill: #ecdfc8; }
-.cm-chessboard.coach .board .square.black { fill: #b58b63; }
-.cm-chessboard.coach .coordinates .coordinate { font-size: 7px; cursor: default; fill: #4a3520; }
+.cm-chessboard.wood .board .square.white { fill: #ecdfc8; }
+.cm-chessboard.wood .board .square.black { fill: #b58b63; }
+.cm-chessboard.wood .coordinates .coordinate { font-size: 7px; cursor: default; fill: #4a3520; }
 .cm-chessboard .markers .marker.marker-square { fill: #ffd83d; opacity: .45; }
 .eval-bar { width: 14px; border-radius: 4px; overflow: hidden; background: #333; border: 1px solid var(--axis); display: flex; align-items: flex-end; }
 .eval-bar.flipped { align-items: flex-start; }
@@ -148,3 +148,16 @@ table { border-collapse: collapse; }
 .message p { margin: .1rem 0; white-space: pre-wrap; }
 .message.user { border-left: 3px solid var(--axis); padding-left: .7rem; }
 .copy-fallback { width: 100%; display: grid; }
+
+.patterns { display: grid; gap: 1rem; }
+.patterns h2 { margin: .5rem 0 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .8rem; }
+.tiles .card { display: grid; }
+.tiles strong { font-size: 1.7rem; font-weight: 600; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 1rem; }
+.mark.point { fill: var(--blue); }
+.hit { fill: transparent; }
+.games.plain tbody tr { cursor: auto; }
+.meter { min-width: 180px; }
+.meter span { display: inline-block; width: 2.6rem; font-variant-numeric: tabular-nums; }
+.meter i { display: inline-block; height: 10px; border-radius: 0 4px 4px 0; background: var(--blue); vertical-align: middle; }

@@ -276,7 +276,16 @@ export function GamePage(props: { id: string; status: AppStatus; refresh: () => 
           </div>
         </div>
       </div>
-      <CoachPanel detail={detail} status={status} ply={ply} onSelect={select} reload={reload} />
+      <CoachPanel
+        detail={detail}
+        status={status}
+        ply={ply}
+        reload={reload}
+        onSelect={(target) => {
+          select(target, true);
+          document.querySelector(".review")?.scrollIntoView({ behavior: "smooth" });
+        }}
+      />
     </section>
   );
 }
