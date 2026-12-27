@@ -1,7 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import path from "node:path";
 import { z } from "zod";
-import { MAX_GUESSES } from "../shared/guesses.js";
 import type { AppStatus, GameDetail, GameSummary, Patterns } from "../shared/types.js";
 import { exportBackup, importBackup } from "./backup.js";
 import { ChessComClient, USERNAME_PATTERN } from "./chesscom.js";
@@ -9,6 +8,7 @@ import { Coach } from "./coach/service.js";
 import { type Config, ROOT } from "./config.js";
 import { SAMPLE_USER, Store, type StoredGame, toSummary } from "./db.js";
 import { AppError, errorMessage } from "./errors.js";
+import { Explorer, MAX_TRIED_MOVES } from "./explore.js";
 import { annotatedPgn } from "./export.js";
 import { assertLocalRequest, Download, readJsonBody, sendDownload, sendFile, sendJson } from "./http.js";
 import { Importer } from "./importer.js";
@@ -36,12 +36,17 @@ const questionSchema = z.object({
   question: z.string().trim().min(1).max(2000),
   ply: z.number().int().min(1).max(2000).nullish(),
 });
+const uciSchema = z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/);
 const attemptSchema = z.object({
   gameId: z.string().max(64),
   ply: z.number().int().min(1).max(2000),
-  uci: z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/),
+  uci: uciSchema,
 });
-const guessSchema = z.object({ plies: z.array(z.number().int().min(1).max(2000)).max(MAX_GUESSES) });
+const trySchema = z.object({
+  ply: z.number().int().min(0).max(2000),
+  moves: z.array(uciSchema).min(1).max(MAX_TRIED_MOVES),
+});
+const guessSchema = z.object({ plies: z.array(z.number().int().min(1).max(2000)) });
 const batchSchema = z.object({ limit: z.number().int().min(1).max(500) });
 
 export interface AppOptions {
@@ -66,6 +71,7 @@ export class App {
   readonly importer: Importer;
   private readonly coach: Coach;
   private readonly trainer: Trainer;
+  private readonly explorer: Explorer;
   private readonly config: Config;
   private readonly store: Store;
   private readonly routes: [method: string, pattern: RegExp, handler: Handler, maxBody?: number][];
@@ -77,6 +83,7 @@ export class App {
     this.queue = new AnalysisQueue(store, config);
     this.coach = new Coach(store, config);
     this.trainer = new Trainer(store, config);
+    this.explorer = new Explorer(store, config);
     this.importer = new Importer(
       store,
       options.client ?? new ChessComClient({ userAgent: config.userAgent }),
@@ -173,6 +180,10 @@ export class App {
       }],
       ["POST", new RegExp(`^/api/games/${id}/guess$`), ({ params, body }) =>
         this.guess(this.game(params[0] ?? ""), parseBody(guessSchema, body).plies)],
+      ["POST", new RegExp(`^/api/games/${id}/try$`), ({ params, body }) => {
+        const { ply, moves } = parseBody(trySchema, body);
+        return this.explorer.tryMoves(this.game(params[0] ?? ""), ply, moves);
+      }],
       ["POST", new RegExp(`^/api/games/${id}/coach$`), ({ params }) => this.coach.createLesson(this.game(params[0] ?? ""))],
       ["POST", new RegExp(`^/api/games/${id}/coach/messages$`), ({ params, body }) => {
         const { question, ply } = parseBody(questionSchema, body);

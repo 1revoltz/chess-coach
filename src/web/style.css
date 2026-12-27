@@ -78,6 +78,11 @@ table { border-collapse: collapse; }
 
 .review { display: grid; grid-template-columns: minmax(300px, 520px) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
 .board-column, .side-column { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; min-width: 0; }
+/* The coach stays beside the board and scrolls inside its own panel. The height leaves room for the page header. */
+.side-column { position: sticky; top: 1rem; display: flex; flex-direction: column; max-height: max(32rem, calc(100vh - 12rem)); overflow-y: auto; }
+.side-column > * { flex-shrink: 0; }
+.side-column > .coach { flex: 0 1 auto; min-height: 20rem; }
+.game-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 1rem; align-items: start; margin-top: 1.25rem; }
 .board-row { display: flex; gap: .5rem; }
 .board { flex: 1; min-width: 0; aspect-ratio: 1; }
 .cm-chessboard.wood .board .square.white { fill: #ecdfc8; }
@@ -90,10 +95,12 @@ table { border-collapse: collapse; }
 .controls { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
 .verdict { border-left: 4px solid var(--warning); }
 .verdict button { margin-top: .4rem; }
+.trial { display: grid; gap: .3rem; border-left-color: var(--blue); }
+.trial.inaccuracy { border-left-color: var(--warning); }
+.hint { margin: 0; }
 .verdict.mistake { border-left-color: var(--serious); }
 .verdict.blunder { border-left-color: var(--critical); }
-.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 1rem; align-items: start; }
-.moves { position: relative; max-height: 330px; overflow-y: auto; background: var(--surface); border: 1px solid var(--grid); border-radius: 10px; padding: .4rem; }
+.moves { position: relative; max-height: 240px; overflow-y: auto; background: var(--surface); border: 1px solid var(--grid); border-radius: 10px; padding: .4rem; }
 .moves .row { display: grid; grid-template-columns: 2.2rem 1fr 1fr; align-items: center; }
 .move { border: 0; border-radius: 5px; background: none; text-align: left; padding: .2rem .4rem; display: flex; flex-wrap: wrap; gap: 0 .4rem; align-items: baseline; }
 .move small { color: var(--ink-2); font-size: .72rem; }
@@ -135,10 +142,14 @@ table { border-collapse: collapse; }
 
 @media (max-width: 900px) {
   .review { grid-template-columns: minmax(0, 1fr); }
+  .side-column { position: static; max-height: none; overflow: visible; }
+  .side-column > .coach { flex-shrink: 0; min-height: 0; }
   main { padding: .75rem; }
 }
 
-.coach { margin-top: 1.25rem; }
+.coach { display: flex; flex-direction: column; }
+.coach-scroll { position: relative; flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+.coach form { flex-shrink: 0; gap: .5rem; border-top: 1px solid var(--grid); padding-top: .75rem; }
 .coach .lesson, .coach form { max-width: 75ch; }
 .coach .summary { font-size: 1.15rem; font-weight: 600; margin: .25rem 0 .75rem; }
 .coach ol { padding-left: 1.3rem; display: grid; gap: 1rem; }

@@ -87,7 +87,8 @@ export async function startApp(
 ) {
   const temp = tempDir();
   const store = new Store(path.join(temp.dir, "test.sqlite"));
-  const app = new App({ config: testConfig(temp.dir, overrides), store, client: testClient(respond).client });
+  const config = testConfig(temp.dir, overrides);
+  const app = new App({ config, store, client: testClient(respond).client });
   const port = await app.listen();
   const base = `http://127.0.0.1:${port}`;
   const request = async (method: string, url: string, body?: unknown) => {
@@ -103,6 +104,7 @@ export async function startApp(
   };
   return {
     app,
+    config,
     store,
     port,
     base,

@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
-import { compareGuesses, MAX_GUESSES } from "../shared/guesses.js";
+import { compareGuesses } from "../shared/guesses.js";
 import type { GameDetail, GameMove } from "../shared/types.js";
 import { api, messageOf } from "./api.js";
 import { plural } from "./format.js";
@@ -40,11 +40,11 @@ export function GuessCard(props: {
     <div class="card guess">
       <h2>Where did you go wrong?</h2>
       <p>
-        The analysis is ready but hidden. Go through the game and mark up to {MAX_GUESSES} of your own moves that you think
-        were mistakes. Then compare with Stockfish.
+        The analysis is ready but hidden. Go through the game and mark every move of yours that you think was a
+        mistake. Then compare with Stockfish.
       </p>
       <div class="controls">
-        <button disabled={!mine || (!isMarked && marked.length >= MAX_GUESSES)} onClick={() => onToggle(ply)}>
+        <button disabled={!mine} onClick={() => onToggle(ply)}>
           {mine ? `${isMarked ? "Unmark" : "Mark"} ${label(move)}` : "Go to one of your moves"}
         </button>
         {marked.map((entry) => (

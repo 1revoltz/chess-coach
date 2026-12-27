@@ -1,12 +1,11 @@
 import { Chess } from "chess.js";
 import { judge } from "../shared/score.js";
 import type { Analysis, TrainingPosition, TrainingResult } from "../shared/types.js";
-import { lineToSan, terminalEval } from "./analyzer.js";
 import type { Config } from "./config.js";
 import type { Store, StoredGame } from "./db.js";
 import { AppError } from "./errors.js";
+import { evaluateLive } from "./explore.js";
 import { parseGame } from "./pgn.js";
-import { MOVE_TIME_MS, startEngine } from "./queue.js";
 
 const DAY = 86_400_000;
 /** Days until a position comes back, by how many times in a row it was solved. */
@@ -78,19 +77,10 @@ export class Trainer {
       return { ...base, correct: true, exact: true, attemptScore: before.score };
     }
 
-    let after = attempt.lan === move.uci ? analysis.evals[ply] : terminalEval(chess.fen());
-    if (!after) {
-      const engine = await startEngine(this.config);
-      try {
-        const played = [...parsed.moves.slice(0, ply - 1).map((entry) => entry.uci), attempt.lan];
-        const result = await engine.search(parsed.startFen, played, chess.turn(), {
-          depth: analysis.depth, moveTimeMs: MOVE_TIME_MS,
-        });
-        after = { score: result.score, bestUci: result.bestUci, line: lineToSan(chess.fen(), result.pv) };
-      } finally {
-        engine.close();
-      }
-    }
+    const played = [...parsed.moves.slice(0, ply - 1).map((entry) => entry.uci), attempt.lan];
+    const after =
+      (attempt.lan === move.uci ? analysis.evals[ply] : undefined) ??
+      (await evaluateLive(this.config, parsed.startFen, played, chess.fen(), analysis.depth));
     const correct = attempt.lan !== move.uci && judge(before.score, after.score, move.color) === null;
     this.record(gameId, ply, correct);
     return { ...base, correct, exact: false, attemptScore: after.score };

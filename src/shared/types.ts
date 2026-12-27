@@ -263,6 +263,20 @@ export interface ReviewStatus {
   reviews: Review[];
 }
 
+/** The last move of a line the player tried on the board. */
+export interface TryResult {
+  san: string;
+  before: Score;
+  after: Score;
+  judgment: Judgment | null;
+  /** What the engine would have played instead. */
+  bestSan: string | null;
+  /** The engine's answer to the move: the refutation, when the move is an error. */
+  replyUci: string | null;
+  /** Engine line after the move, in SAN. */
+  line: string[];
+}
+
 export interface TrainingPosition {
   gameId: string;
   ply: number;
