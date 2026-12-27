@@ -60,11 +60,16 @@ describe("guess API", () => {
     server.store.saveAnalysis("b", fixture("b").analysis);
     expect((await guess([1])).status).toBe(400);
     expect((await guess([99])).status).toBe(400);
-    expect((await guess([2, 4, 6, 8])).status).toBe(400);
     expect((await server.request("GET", "/api/games/b")).body.guess).toBeNull();
     expect((await guess([6, 2, 6])).status).toBe(200);
     expect((await server.request("GET", "/api/games/b")).body.guess.plies).toEqual([2, 6]);
     expect((await guess([4])).body.error.code).toBe("already_guessed");
+  });
+
+  it("has no limit of marked moves", async () => {
+    server.store.saveAnalysis("b", fixture("b").analysis);
+    expect((await guess([2, 4, 6, 8])).status).toBe(200);
+    expect((await server.request("GET", "/api/games/b")).body.guess.plies).toEqual([2, 4, 6, 8]);
   });
 
   it("can be turned off", async () => {
@@ -80,7 +85,7 @@ it("travels in backups, and backups without guesses still load", () => {
   const { game, analysis } = fixture("w");
   store.addGame(game);
   store.saveAnalysis(game.id, analysis);
-  store.addGuess(game.id, { createdAt: 1, plies: [3] });
+  store.addGuess(game.id, { createdAt: 1, plies: [1, 3, 5, 7] });
   const data = JSON.parse(JSON.stringify(exportBackup(store))) as { games: { guess?: { plies: number[] } }[] };
   const load = () => {
     const other = new Store(":memory:");
@@ -91,7 +96,7 @@ it("travels in backups, and backups without guesses still load", () => {
       other.close();
     }
   };
-  expect(load()).toEqual({ createdAt: 1, plies: [3] });
+  expect(load()).toEqual({ createdAt: 1, plies: [1, 3, 5, 7] });
   if (data.games[0]?.guess) data.games[0].guess.plies = [99];
   expect(load).toThrow("inconsistent game");
   delete data.games[0]?.guess;

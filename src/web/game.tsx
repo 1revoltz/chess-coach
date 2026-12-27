@@ -5,6 +5,7 @@ import type { AppStatus, GameDetail, GameMove, SideSummary } from "../shared/typ
 import { api, messageOf, useData } from "./api.js";
 import { Board, type BoardArrow } from "./board.js";
 import { CoachPanel } from "./coach.js";
+import { TrialCard, useTrial } from "./explore.js";
 import { GuessCard, GuessReport } from "./guess.js";
 import { EvalChart, TimeChart } from "./charts.js";
 import { formatClockShort, formatDate, formatSeconds, formatTimeClass } from "./format.js";
@@ -142,11 +143,15 @@ export function GamePage(props: { id: string; status: AppStatus; refresh: () => 
   const [showBest, setShowBest] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  const tried = useTrial(id);
+  const { trial, clear: closeTrial } = tried;
+
   const last = detail?.moves.length ?? 0;
   const select = useCallback((next: number, showBefore = false) => {
     setPly(Math.max(0, Math.min(last, next)));
     setBefore(showBefore);
-  }, [last]);
+    closeTrial();
+  }, [last, closeTrial]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -154,11 +159,12 @@ export function GamePage(props: { id: string; status: AppStatus; refresh: () => 
       const target = { ArrowLeft: ply - 1, ArrowRight: ply + 1, Home: 0, End: last }[event.key];
       if (target === undefined) return;
       event.preventDefault();
-      select(target);
+      if (trial && event.key === "ArrowLeft") tried.undo();
+      else select(target);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [ply, last, select]);
+  }, [ply, last, select, trial]);
 
   const errors = useMemo(
     () =>
@@ -179,13 +185,19 @@ export function GamePage(props: { id: string; status: AppStatus; refresh: () => 
   const judged = analysis?.moves[ply - 1];
   const previous = analysis?.evals[ply - 1];
   const showingBefore = before && move !== undefined;
-  const fen = showingBefore ? move.fenBefore : (move?.fenAfter ?? detail.startFen);
+  const gameFen = showingBefore ? move.fenBefore : (move?.fenAfter ?? detail.startFen);
   const position = analysis?.evals[showingBefore ? ply - 1 : ply];
+  const fen = tried.last?.fen ?? gameFen;
+  const score = tried.last?.result?.after ?? position?.score;
+  const play = (uci: string) => void tried.play(uci, { ply: showingBefore ? ply - 1 : ply, fen: gameFen });
   const orientation: Color = (game.myColor === "w") !== flipped ? "w" : "b";
   const nextError = errors.find((entry) => entry > ply) ?? errors[0];
 
   const arrows: BoardArrow[] = [];
-  if (showingBefore) {
+  if (tried.last) {
+    const { result } = tried.last;
+    if (result?.replyUci) arrows.push({ uci: result.replyUci, kind: result.judgment ? "danger" : "info" });
+  } else if (showingBefore) {
     arrows.push({ uci: move.uci, kind: "danger" });
     if (previous?.bestUci) arrows.push({ uci: previous.bestUci, kind: "success" });
   } else if (showBest && position?.bestUci) {
@@ -196,6 +208,9 @@ export function GamePage(props: { id: string; status: AppStatus; refresh: () => 
     setActionError(null);
     api("POST", `/api/games/${id}/analyze`).then(refresh, (failure: unknown) => setActionError(messageOf(failure)));
   };
+
+  // Beside the board until there is a lesson; then the coach needs the space.
+  const guessReport = <GuessReport detail={detail} onSelect={(target) => select(target, true)} />;
 
   return (
     <section class="game">
@@ -212,12 +227,13 @@ export function GamePage(props: { id: string; status: AppStatus; refresh: () => 
       <div class="review">
         <div class="board-column">
           <div class="board-row">
-            {position && <EvalBar score={position.score} orientation={orientation} />}
+            {score && <EvalBar score={score} orientation={orientation} />}
             <Board
               fen={fen}
               orientation={orientation}
-              lastMove={showingBefore ? (moves[ply - 2]?.uci ?? null) : (move?.uci ?? null)}
+              lastMove={tried.last ? tried.last.uci : showingBefore ? (moves[ply - 2]?.uci ?? null) : (move?.uci ?? null)}
               arrows={arrows}
+              onMove={analysis && !tried.busy ? play : undefined}
             />
           </div>
           <div class="controls">
@@ -231,7 +247,10 @@ export function GamePage(props: { id: string; status: AppStatus; refresh: () => 
             )}
             {nextError !== undefined && <button onClick={() => select(nextError, true)}>My next error</button>}
           </div>
-          {move && judged?.judgment && previous && (
+          {tried.error && <p class="notice error" role="alert">{tried.error}</p>}
+          <TrialCard state={tried} onReply={play} />
+          {analysis && !trial && <p class="muted small hint">Drag a piece to try another move.</p>}
+          {!trial && move && judged?.judgment && previous && (
             <div class={`card verdict ${judged.judgment}`}>
               <strong>{JUDGMENT_LABEL[judged.judgment]} {JUDGMENT_NAG[judged.judgment]}</strong>{" "}
               {move.color === game.myColor ? "You played" : "Your opponent played"} <b>{move.san}</b>
@@ -246,6 +265,7 @@ export function GamePage(props: { id: string; status: AppStatus; refresh: () => 
               {before && <span class="muted"> red: played · green: best</span>}
             </div>
           )}
+          <MoveList detail={detail} ply={ply} marked={detail.guess?.plies ?? (guessing ? marked : [])} onSelect={select} />
         </div>
         <div class="side-column">
           {guessing && (
@@ -256,7 +276,7 @@ export function GamePage(props: { id: string; status: AppStatus; refresh: () => 
               )}
             />
           )}
-          <GuessReport detail={detail} onSelect={(target) => select(target, true)} />
+          {!detail.lesson && guessReport}
           {!analysis && !guessing && (
             <div class="card">
               {progress ? (
@@ -273,35 +293,35 @@ export function GamePage(props: { id: string; status: AppStatus; refresh: () => 
             </div>
           )}
           {actionError && <p class="notice error" role="alert">{actionError}</p>}
-          {analysis && <EvalChart analysis={analysis} moves={moves} myColor={game.myColor} ply={ply} onSelect={select} />}
-          <TimeChart moves={moves} myColor={game.myColor} ply={ply} onSelect={select} />
-          <div class="columns">
-            <MoveList detail={detail} ply={ply} marked={detail.guess?.plies ?? (guessing ? marked : [])} onSelect={select} />
-            <div>
-              <Stats detail={detail} />
-              {analysis && (
-                <p class="muted small">
-                  {analysis.engine}, depth {analysis.depth}{" "}
-                  {!progress && !queued && <button onClick={analyze}>Analyze again</button>}
-                  {progress && `· analyzing again: ${progress.done} of ${progress.total}`}
-                </p>
-              )}
-            </div>
-          </div>
+          {!guessing && (
+            <CoachPanel
+              detail={detail}
+              status={status}
+              ply={ply}
+              reload={reload}
+              onSelect={(target) => {
+                select(target, true);
+                document.querySelector(".review")?.scrollIntoView({ behavior: "smooth" });
+              }}
+            />
+          )}
         </div>
       </div>
-      {!guessing && (
-        <CoachPanel
-          detail={detail}
-          status={status}
-          ply={ply}
-          reload={reload}
-          onSelect={(target) => {
-            select(target, true);
-            document.querySelector(".review")?.scrollIntoView({ behavior: "smooth" });
-          }}
-        />
-      )}
+      <div class="game-numbers">
+        {detail.lesson && guessReport}
+        {analysis && <EvalChart analysis={analysis} moves={moves} myColor={game.myColor} ply={ply} onSelect={select} />}
+        <TimeChart moves={moves} myColor={game.myColor} ply={ply} onSelect={select} />
+        <div>
+          <Stats detail={detail} />
+          {analysis && (
+            <p class="muted small">
+              {analysis.engine}, depth {analysis.depth}{" "}
+              {!progress && !queued && <button onClick={analyze}>Analyze again</button>}
+              {progress && `· analyzing again: ${progress.done} of ${progress.total}`}
+            </p>
+          )}
+        </div>
+      </div>
     </section>
   );
 }

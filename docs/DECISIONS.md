@@ -124,6 +124,19 @@ Choices made while building without someone to ask. Newest stage last.
   saved as an empty guess and the coach is not told about it.
 - Errors are mistakes and blunders, as in the rest of the app. A marked inaccuracy gets its own line instead
   of counting as right or wrong.
+- There is no limit of marked moves. The first version stopped at 3, but a game can have more errors than that.
+  Marking everything is no shortcut, because the report also lists the marked moves that were fine.
+
+## Game screen
+
+- The coach is beside the board and scrolls inside its own panel, with the question field always in view. The
+  numbers and charts are below. On narrow screens everything is one column and only the page scrolls.
+
+## Try moves
+
+- Tried moves use the depth of the saved analysis and the same thresholds, so the judgments can be compared.
+- They are not saved and the coach does not see them. Positions of the game reuse the saved analysis.
+- Hidden, like the rest of the analysis, until the player marks their errors or skips.
 
 ## Rating
 

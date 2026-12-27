@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { DECISIVE_PHASES, MAIN_ERRORS, MOMENT_CATEGORIES, PUZZLE_THEMES } from "../shared/labels.js";
 import type { AppStatus, GameDetail } from "../shared/types.js";
 import { api, messageOf } from "./api.js";
@@ -30,6 +30,17 @@ export function CoachPanel(props: {
   const waiting = busy !== null || detail.coachBusy;
   const viewed = moves[ply - 1];
 
+  // A new answer scrolls the panel, never the page, to the question it belongs to.
+  const scroller = useRef<HTMLDivElement>(null);
+  const shown = useRef(messages.length);
+  useEffect(() => {
+    if (messages.length > shown.current) {
+      const asked = [...(scroller.current?.querySelectorAll<HTMLElement>(".message.user") ?? [])].at(-1);
+      if (asked) scroller.current?.scrollTo({ top: asked.offsetTop, behavior: "smooth" });
+    }
+    shown.current = messages.length;
+  }, [messages.length]);
+
   const run = async (kind: "lesson" | "question", url: string, body?: unknown) => {
     setBusy(kind);
     setError(null);
@@ -60,84 +71,88 @@ export function CoachPanel(props: {
         {lesson && <span class="muted small">model: {lesson.model}</span>}
         {usage && <span class="muted small">this game: {describeUsage(usage)}</span>}
       </div>
-      {!analysis && <p class="muted">The coach needs the Stockfish analysis first.</p>}
-      {status.coach.simulated && <p class="notice warning"><b>Simulated coach.</b> The answers are test data, not from Claude.</p>}
-      {analysis && !lesson && !waiting && (
-        <p class="muted">Uses your Claude plan, and only when you click. It can take about a minute.</p>
-      )}
-      {detail.coachBusy && busy === null && (
-        <p class="muted">The coach is still answering. <button onClick={reload}>Refresh</button></p>
-      )}
+      <div class="coach-scroll" ref={scroller}>
+        {!analysis && <p class="muted">The coach needs the Stockfish analysis first.</p>}
+        {status.coach.simulated && <p class="notice warning"><b>Simulated coach.</b> The answers are test data, not from Claude.</p>}
+        {analysis && !lesson && !waiting && (
+          <p class="muted">Uses your Claude plan, and only when you click. It can take about a minute.</p>
+        )}
+        {detail.coachBusy && busy === null && (
+          <p class="muted">The coach is still answering. <button onClick={reload}>Refresh</button></p>
+        )}
+        {lesson && (
+          <div class="lesson">
+            {lesson.simulated && !status.coach.simulated && <p class="notice warning">This lesson came from the simulated coach.</p>}
+            <p class="summary">{lesson.summary}</p>
+            <Unverified moves={lesson.unverifiedMoves} />
+            <ol>
+              {lesson.moments.map((moment) => {
+                const move = moves[moment.ply - 1];
+                const best = analysis?.evals[moment.ply - 1]?.line[0];
+                return (
+                  <li key={moment.ply}>
+                    <h3>
+                      <button onClick={() => onSelect(moment.ply)}>
+                        Move {Math.ceil(moment.ply / 2)}: I played {move?.san}{best ? `, best was ${best}` : ""}
+                      </button>{" "}
+                      <span class="muted small">{MOMENT_CATEGORIES[moment.category]}</span>
+                    </h3>
+                    <p>{moment.explanation}</p>
+                    <p>{moment.betterWhy}</p>
+                    <p class="check"><b>Ask yourself:</b> {moment.checkQuestion}</p>
+                  </li>
+                );
+              })}
+            </ol>
+            {lesson.timeUsage && <p><b>Clock:</b> {lesson.timeUsage}</p>}
+            <p class="takeaway"><b>Lesson:</b> {lesson.lesson}</p>
+            {(lesson.decisivePhase || lesson.mainError) && (
+              <p>
+                {lesson.decisivePhase && <><b>Decisive phase:</b> {DECISIVE_PHASES[lesson.decisivePhase]}{" "}</>}
+                {lesson.mainError && <><b>Main error:</b> {MAIN_ERRORS[lesson.mainError]}</>}
+              </p>
+            )}
+            <p>
+              <b>Practice:</b>{" "}
+              <a href={`https://lichess.org/training/${lesson.puzzleTheme}`} target="_blank" rel="noreferrer">
+                {PUZZLE_THEMES[lesson.puzzleTheme] ?? lesson.puzzleTheme} puzzles on Lichess
+              </a>
+            </p>
+            <div class="chat" aria-live="polite">
+              {messages.map((message, index) => (
+                <div key={index} class={`message ${message.role}`}>
+                  <b>{message.role === "user" ? "You" : "Coach"}</b>
+                  <p>{message.text}</p>
+                  <Unverified moves={message.unverifiedMoves} />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
       {error && <p class="notice error" role="alert">{error}</p>}
       {lesson && (
-        <div class="lesson">
-          {lesson.simulated && !status.coach.simulated && <p class="notice warning">This lesson came from the simulated coach.</p>}
-          <p class="summary">{lesson.summary}</p>
-          <Unverified moves={lesson.unverifiedMoves} />
-          <ol>
-            {lesson.moments.map((moment) => {
-              const move = moves[moment.ply - 1];
-              const best = analysis?.evals[moment.ply - 1]?.line[0];
-              return (
-                <li key={moment.ply}>
-                  <h3>
-                    <button onClick={() => onSelect(moment.ply)}>
-                      Move {Math.ceil(moment.ply / 2)}: I played {move?.san}{best ? `, best was ${best}` : ""}
-                    </button>{" "}
-                    <span class="muted small">{MOMENT_CATEGORIES[moment.category]}</span>
-                  </h3>
-                  <p>{moment.explanation}</p>
-                  <p>{moment.betterWhy}</p>
-                  <p class="check"><b>Ask yourself:</b> {moment.checkQuestion}</p>
-                </li>
-              );
-            })}
-          </ol>
-          {lesson.timeUsage && <p><b>Clock:</b> {lesson.timeUsage}</p>}
-          <p class="takeaway"><b>Lesson:</b> {lesson.lesson}</p>
-          {(lesson.decisivePhase || lesson.mainError) && (
-            <p>
-              {lesson.decisivePhase && <><b>Decisive phase:</b> {DECISIVE_PHASES[lesson.decisivePhase]}{" "}</>}
-              {lesson.mainError && <><b>Main error:</b> {MAIN_ERRORS[lesson.mainError]}</>}
-            </p>
-          )}
-          <p>
-            <b>Practice:</b>{" "}
-            <a href={`https://lichess.org/training/${lesson.puzzleTheme}`} target="_blank" rel="noreferrer">
-              {PUZZLE_THEMES[lesson.puzzleTheme] ?? lesson.puzzleTheme} puzzles on Lichess
-            </a>
-          </p>
-          <div class="chat" aria-live="polite">
-            {messages.map((message, index) => (
-              <div key={index} class={`message ${message.role}`}>
-                <b>{message.role === "user" ? "You" : "Coach"}</b>
-                <p>{message.text}</p>
-                <Unverified moves={message.unverifiedMoves} />
-              </div>
-            ))}
-          </div>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              void run("question", `/api/games/${game.id}/coach/messages`, { question, ply: ply || null });
-            }}
-          >
-            <label>
-              Ask the coach
-              <textarea
-                rows={2} maxLength={2000} required value={question}
-                onInput={(event) => setQuestion(event.currentTarget.value)}
-              />
-              {viewed && (
-                <small class="muted">
-                  The coach also sees the move open on the board: {Math.ceil(viewed.ply / 2)}
-                  {viewed.color === "w" ? "." : "..."}{viewed.san}
-                </small>
-              )}
-            </label>
-            <button class="primary" disabled={waiting}>{busy === "question" ? "Answering…" : "Ask"}</button>
-          </form>
-        </div>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void run("question", `/api/games/${game.id}/coach/messages`, { question, ply: ply || null });
+          }}
+        >
+          <label>
+            Ask the coach
+            <textarea
+              rows={2} maxLength={2000} required value={question}
+              onInput={(event) => setQuestion(event.currentTarget.value)}
+            />
+            {viewed && (
+              <small class="muted">
+                The coach also sees the move open on the board: {Math.ceil(viewed.ply / 2)}
+                {viewed.color === "w" ? "." : "..."}{viewed.san}
+              </small>
+            )}
+          </label>
+          <button class="primary" disabled={waiting}>{busy === "question" ? "Answering…" : "Ask"}</button>
+        </form>
       )}
     </section>
   );

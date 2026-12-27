@@ -1,9 +1,6 @@
 import type { Color } from "./score.js";
 import type { GameMove, MoveJudgment } from "./types.js";
 
-/** Moves the player may mark before seeing the analysis. */
-export const MAX_GUESSES = 3;
-
 export interface GuessResult {
   /** Marked, and a mistake or a blunder. */
   found: number[];

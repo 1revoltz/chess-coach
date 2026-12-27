@@ -12,6 +12,8 @@ mistakes with an AI coach powered by Claude Code. The coach can write in English
   ACPL for both sides and time spent per move. Analysis runs in the background.
 - **Think first:** a new analysis stays hidden until you mark the moves you think were mistakes, or skip. Then
   you see what you found and what you missed. It can be turned off.
+- **Try moves:** drag a piece in any position of an analyzed game. Stockfish judges the move and an arrow shows the
+  best reply, in red when it refutes the move. You can keep playing for both sides.
 - **Coach:** one lesson per game, with up to three key moments, a question to ask yourself for each,
   clock usage, one takeaway and a Lichess puzzle theme. You can ask follow-up questions.
 - **Copy for the coach:** the annotated PGN with evaluations, clocks, best moves and a summary.

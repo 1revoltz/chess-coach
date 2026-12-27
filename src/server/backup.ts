@@ -1,7 +1,6 @@
 import { z } from "zod";
 import type { DecisivePhase, MainError } from "../shared/labels.js";
 import { DECISIVE_PHASES, MAIN_ERRORS } from "../shared/labels.js";
-import { MAX_GUESSES } from "../shared/guesses.js";
 import { type StoredGame, type Store, SAMPLE_USER } from "./db.js";
 import { AppError } from "./errors.js";
 import { parseGame } from "./pgn.js";
@@ -49,7 +48,7 @@ const review = z.object({
   progress: z.string().nullable(), focus: z.string(), goal: z.string(), puzzleThemes: z.array(z.string()),
   unverifiedMoves: z.array(z.string()),
 });
-const guess = z.object({ createdAt: z.number().int(), plies: z.array(z.number().int()).max(MAX_GUESSES) });
+const guess = z.object({ createdAt: z.number().int(), plies: z.array(z.number().int()) });
 const game = z.object({
   id: z.string().regex(/^[\w-]{1,64}$/),
   username: z.string().regex(/^[a-z0-9_-]{2,50}$/),
