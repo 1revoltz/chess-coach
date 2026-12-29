@@ -119,7 +119,9 @@ export function buildObservations(reviewed: ReviewedGame[], earlier: AnalyzedGam
   // Openings need every analyzed game: five new ones rarely repeat an opening three times.
   const all = [...reviewed, ...earlier];
   const overall = acplOf(all);
-  const [opening] = [...Map.groupBy(all, ({ game }) => `${openingFamily(game.opening)} (${game.myColor === "w" ? "White" : "Black"})`)]
+  // The opening of a pasted PGN is free text, so it never reaches the coach.
+  const named = all.filter(({ game }) => game.source !== "pgn");
+  const [opening] = [...Map.groupBy(named, ({ game }) => `${openingFamily(game.opening)} (${game.myColor === "w" ? "White" : "Black"})`)]
     .filter(([, group]) => group.length >= MINIMUM_OPENING_GAMES && acplOf(group) > overall)
     .sort(([, a], [, b]) => acplOf(b) - acplOf(a));
   if (opening) {

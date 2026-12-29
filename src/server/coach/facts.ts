@@ -261,7 +261,8 @@ export function buildContext(input: {
         ended_by: endingOf(game.termination),
         your_rating: me === "w" ? game.whiteRating : game.blackRating,
         opponent_rating: me === "w" ? game.blackRating : game.whiteRating,
-        opening: game.opening,
+        // In a pasted PGN this is free text written by someone else.
+        opening: game.source === "pgn" ? null : game.opening,
         your_analysis: mine,
         opponent_analysis: theirs,
         your_best_evaluation: bestEval && {

@@ -6,11 +6,15 @@ import { GameChart } from "./game-chart.js";
 
 const STEP = 50;
 
-/** Rating after every imported game, one time class at a time. */
+const keyOf = ({ source, timeClass }: RatingSeries) => `${source}/${timeClass}`;
+const labelOf = ({ source, timeClass }: RatingSeries) =>
+  `${formatTimeClass(timeClass)}${source === "lichess" ? " (Lichess)" : ""}`;
+
+/** Rating after every imported game, one site and time class at a time. */
 export function RatingCard() {
   const { data: series } = useData<RatingSeries[]>("/api/ratings");
   const [chosen, setChosen] = useState<string | null>(null);
-  const shown = series?.find(({ timeClass }) => timeClass === chosen) ?? series?.[0];
+  const shown = series?.find((entry) => keyOf(entry) === chosen) ?? series?.[0];
   if (!series || !shown) return null;
   const ratings = shown.points.map(({ rating }) => rating);
   const low = Math.floor(Math.min(...ratings) / STEP) * STEP;
@@ -19,18 +23,18 @@ export function RatingCard() {
     <section class="rating">
       <div class="toolbar">
         <h2>Rating</h2>
-        {series.map(({ timeClass }) => (
+        {series.map((entry) => (
           <button
-            key={timeClass} class={timeClass === shown.timeClass ? "primary" : ""} aria-pressed={timeClass === shown.timeClass}
-            onClick={() => setChosen(timeClass)}
+            key={keyOf(entry)} class={entry === shown ? "primary" : ""} aria-pressed={entry === shown}
+            onClick={() => setChosen(keyOf(entry))}
           >
-            {formatTimeClass(timeClass)}
+            {labelOf(entry)}
           </button>
         ))}
         <span class="muted">{plural(ratings.length, "game", "games")}, now {ratings.at(-1)}</span>
       </div>
       <GameChart
-        key={shown.timeClass} title={`${formatTimeClass(shown.timeClass)} rating after each game`} points={shown.points}
+        key={keyOf(shown)} title={`${labelOf(shown)} rating after each game`} points={shown.points}
         pick={(point) => point.rating} range={[low, high]} formatPointDate={formatDate} width={1160}
       />
       <p class="muted small">All imported games, evenly spaced: long breaks between games do not show.</p>

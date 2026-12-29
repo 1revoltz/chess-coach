@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { toStoredGame } from "../src/server/chesscom.js";
 import { SAMPLE_USER, Store } from "../src/server/db.js";
 import { Importer, isMonthClosed } from "../src/server/importer.js";
-import { apiGame, type FakeResponse, testClient } from "./helpers.js";
+import { apiGame, type FakeResponse, noLichess, testClient } from "./helpers.js";
 
 const NOW = Date.UTC(2026, 11, 15);
 const API = "https://api.chess.com/pub/player/me_player";
@@ -16,7 +16,7 @@ afterEach(() => store.close());
 
 const setup = (respond: (url: string, headers: Record<string, string>) => FakeResponse) => {
   const fake = testClient(respond);
-  return { ...fake, importer: new Importer(store, fake.client, undefined, () => NOW) };
+  return { ...fake, importer: new Importer(store, fake.client, noLichess, undefined, () => NOW) };
 };
 
 const twoMonths = (url: string): FakeResponse => {
@@ -67,6 +67,20 @@ describe("importer", () => {
     await setup(twoMonths).importer.run();
     expect(store.activeUser()).toBe("me_player");
     expect(store.countGames(SAMPLE_USER)).toBe(0);
+  });
+
+  it("reports only the games that are new, newest first", async () => {
+    const finished: string[][] = [];
+    const run = (respond: Parameters<typeof setup>[0]) =>
+      new Importer(store, testClient(respond).client, noLichess, (ids) => finished.push(ids), () => NOW).run();
+    const november = (url: string): FakeResponse =>
+      url.endsWith("/archives") ? { body: { archives: [`${API}/games/2026/11`] } }
+        : { body: { games: [apiGame({ uuid: "old", endTime: 1 }), apiGame({ uuid: "new", endTime: 2 })] } };
+    await run(november);
+    await run(november);
+    await run(() => new Error("offline"));
+    // None of these games was analyzed, and still only the first import has something to analyze.
+    expect(finished).toEqual([["new", "old"], [], []]);
   });
 
   it("keeps real games when a later import fails", async () => {

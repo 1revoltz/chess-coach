@@ -29,6 +29,7 @@ export interface Config {
   rulesFile: string;
   threads: number;
   hashMb: number;
+  /** For Chess.com, with the contact when there is one. */
   userAgent: string;
   simulatedCoach: boolean;
   resolveEngine: () => Command | null;

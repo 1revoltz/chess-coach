@@ -19,8 +19,11 @@ export function formatClockShort(seconds: number): string {
 }
 
 const TIME_CLASSES: Record<string, string> = {
-  rapid: "Rapid", blitz: "Blitz", bullet: "Bullet", daily: "Daily",
+  rapid: "Rapid", blitz: "Blitz", bullet: "Bullet", daily: "Daily", classical: "Classical", other: "Other",
 };
 export const formatTimeClass = (value: string) => TIME_CLASSES[value] ?? value;
+
+/** Name of the site a game address belongs to. */
+export const siteOf = (url: string) => (url.startsWith("https://lichess.org/") ? "Lichess" : "Chess.com");
 
 export const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;

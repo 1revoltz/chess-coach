@@ -8,6 +8,12 @@ export interface ParsedGame {
   moves: GameMove[];
 }
 
+/** An opening name from outside, without the apostrophes Chess.com leaves out, so both sites group together. */
+export function cleanOpening(name: string | undefined): string | null {
+  const clean = name?.replace(/['’]/g, "").replace(/[^\p{L}\p{N} .:,()-]/gu, "").trim().slice(0, 80);
+  return clean || null;
+}
+
 export function parseClock(comment: string | undefined): number | null {
   const match = comment?.match(/\[%clk\s+(\d+):(\d{1,2}):(\d{1,2}(?:\.\d+)?)\]/);
   if (!match) return null;

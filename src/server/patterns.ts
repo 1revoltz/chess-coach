@@ -16,9 +16,10 @@ const PHASES: Phase[] = ["opening", "middlegame", "endgame"];
 const average = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / (values.length || 1);
 const round = (value: number) => Math.round(value * 10) / 10;
 
-/** Groups variations: `Pirc Defense Classical Variation` becomes `Pirc Defense`. */
+/** Groups variations: `Pirc Defense Classical Variation` and `Pirc Defense: Classical Variation` become `Pirc Defense`. */
 export function openingFamily(name: string | null): string {
-  return name?.match(/^.*?\b(?:Defense|Opening|Game|Gambit|System|Attack)\b/)?.[0] ?? name ?? "Unnamed";
+  const main = name?.split(":")[0];
+  return main?.match(/^.*?\b(?:Defense|Opening|Game|Gambit|System|Attack)\b/)?.[0] ?? main ?? "Unnamed";
 }
 
 function record(outcomes: Outcome[]) {
