@@ -43,7 +43,11 @@ if (mode === "lost" && option("--resume")) {
 
 const schema = option("--json-schema");
 if (!schema) {
-  print({ result: "[Simulated answer] Before you move, look at what your opponent's last move attacks." });
+  const data = (tag) => JSON.parse(prompt.match(new RegExp(`<${tag}>\\n(.*)\\n</${tag}>`))?.[1] ?? "null");
+  const tried = data("tried_line");
+  if (mode === "echo") print({ result: data("player_question") });
+  else if (tried) print({ result: `[Simulated answer] You tried ${tried.line}. Look at the best reply before you move.` });
+  else print({ result: "[Simulated answer] Before you move, look at what your opponent's last move attacks." });
 } else if (prompt.includes("<review_data>")) {
   const { observations, previous_review: previous } = JSON.parse(prompt.match(/<review_data>\n(.*)\n<\/review_data>/)[1]);
   const cited = observations.slice(0, 3).map(({ id }) => id);

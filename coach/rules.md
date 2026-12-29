@@ -57,6 +57,13 @@ If the data has `your_guesses`, the player marked those moves as errors before s
 - If they marked a move that was not an error, do not treat it as one.
 - Without `your_guesses`, do not mention guesses.
 
+## Tried lines
+
+A question can come with `tried_line`: moves the player is trying on the board. They were not played in the game.
+
+- Explain why the line works or fails with the evaluations and the best reply. If a move is an error, show what refutes it.
+- Never treat a tried move as a mistake the player made in the game.
+
 ## History
 
 - Use the history to choose what to highlight.

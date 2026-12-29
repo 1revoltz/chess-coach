@@ -58,7 +58,7 @@ export function useTrial(gameId: string) {
 }
 
 /** `12.Nf3 Nc6 13.Bb5`, numbered from the position where the line starts. */
-function numbered({ startFen, steps }: Trial): string {
+export function numbered({ startFen, steps }: Trial): string {
   const fields = startFen.split(" ");
   const offset = (Number(fields[5]) - 1) * 2 + (fields[1] === "b" ? 1 : 0);
   return steps

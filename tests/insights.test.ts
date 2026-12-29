@@ -130,6 +130,9 @@ describe("backup", () => {
     save(queenHangs("game"));
     store.saveLesson({ gameId: "game", sessionId: "local-session", lesson });
     store.addMessage("game", { role: "user", text: "oi", createdAt: 2, unverifiedMoves: [] });
+    store.addMessage("game", {
+      role: "user", text: "why?", createdAt: 3, unverifiedMoves: [], tried: { label: "2...d6", known: ["d6"] },
+    });
     store.saveTraining({ gameId: "game", ply: 4, box: 2, dueAt: 123 });
     const json = JSON.stringify(exportBackup(store));
     expect(json).not.toContain("local-session");
@@ -138,10 +141,10 @@ describe("backup", () => {
     try {
       expect(importBackup(other, JSON.parse(json))).toEqual({ games: 1, analyses: 1, lessons: 1, reviews: 0 });
       expect(other.settings().username).toBe("me_player");
-      expect(other.messages("game")).toHaveLength(1);
+      expect(other.messages("game")).toEqual(store.messages("game"));
       expect(other.trainingRows()).toEqual(store.trainingRows());
       expect(importBackup(other, JSON.parse(json))).toEqual({ games: 0, analyses: 0, lessons: 0, reviews: 0 });
-      expect(other.messages("game")).toHaveLength(1);
+      expect(other.messages("game")).toEqual(store.messages("game"));
     } finally {
       other.close();
     }

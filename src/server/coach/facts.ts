@@ -4,6 +4,7 @@ import { JUDGMENT_LABEL, OUTCOME_LABEL, PHASE_LABEL } from "../../shared/labels.
 import { type Color, opposite, type Score } from "../../shared/score.js";
 import type { Analysis, GameMove, Guess, Lesson, Patterns } from "../../shared/types.js";
 import type { StoredGame } from "../db.js";
+import type { TriedLine } from "../explore.js";
 import { moveLabel, type ParsedGame, parseTimeControl } from "../pgn.js";
 
 const MAX_CANDIDATES = 6;
@@ -119,6 +120,38 @@ export function momentFacts(moves: GameMove[], analysis: Analysis, ply: number, 
     reply_to_played_move: describeLine(move.fenAfter, after.line, me),
     seconds_spent: move.spent,
     clock_after_seconds: move.clock,
+  };
+}
+
+/** `12.Nf3 Nc6 13.Bb5`, numbered from the position where the line starts. */
+export function lineLabel({ fen, steps }: TriedLine): string {
+  const fields = fen.split(" ");
+  const offset = (Number(fields[5]) - 1) * 2 + (fields[1] === "b" ? 1 : 0);
+  return steps
+    .map(({ move }, index) => ((offset + index) % 2 === 0 || index === 0 ? moveLabel(offset + index + 1, move.san) : move.san))
+    .join(" ");
+}
+
+/** Moves the player tried on the board, which were not played in the game. */
+export function triedFacts(line: TriedLine, me: Color) {
+  const last = line.steps.at(-1);
+  return {
+    line: lineLabel(line),
+    starting_position: piecesOf(line.fen, me),
+    attacked_pieces_at_start: describeAttacks(line.fen, me),
+    moves: line.steps.map(({ move, evaluated }) => ({
+      move: move.san,
+      played_by: who(move.color, me),
+      ...(evaluated && {
+        judgment: evaluated.judgment ? JUDGMENT_LABEL[evaluated.judgment] : "no relevant error",
+        evaluation_before: describeScore(evaluated.before.score, me),
+        evaluation_after: describeScore(evaluated.after.score, me),
+        best_move_line: describeLine(move.before, evaluated.before.line, me),
+        best_reply_line: describeLine(move.after, evaluated.after.line, me),
+      }),
+    })),
+    final_position: last ? piecesOf(last.move.after, me) : null,
+    attacked_pieces_at_end: last ? describeAttacks(last.move.after, me) : null,
   };
 }
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { DECISIVE_PHASES, MAIN_ERRORS, MOMENT_CATEGORIES, PUZZLE_THEMES } from "../shared/labels.js";
 import type { AppStatus, GameDetail } from "../shared/types.js";
 import { api, messageOf } from "./api.js";
+import { numbered, type useTrial } from "./explore.js";
 import { describeUsage } from "./usage.js";
 
 function Unverified({ moves }: { moves: string[] }) {
@@ -18,11 +19,13 @@ export function CoachPanel(props: {
   detail: GameDetail;
   status: AppStatus;
   ply: number;
+  /** Moves being tried on the board: a question is about them. */
+  tried: ReturnType<typeof useTrial>;
   /** Opens the position before this ply on the board. */
   onSelect: (ply: number) => void;
   reload: () => void;
 }) {
-  const { detail, status, ply, onSelect, reload } = props;
+  const { detail, status, ply, tried, onSelect, reload } = props;
   const { lesson, messages, moves, game, analysis, usage } = detail;
   const [busy, setBusy] = useState<"lesson" | "question" | null>(null);
   const [question, setQuestion] = useState("");
@@ -122,7 +125,8 @@ export function CoachPanel(props: {
               {messages.map((message, index) => (
                 <div key={index} class={`message ${message.role}`}>
                   <b>{message.role === "user" ? "You" : "Coach"}</b>
-                  <p>{message.text}</p>
+                  {message.tried && <span class="muted small"> about {message.tried.label}</span>}
+                <p>{message.text}</p>
                   <Unverified moves={message.unverifiedMoves} />
                 </div>
               ))}
@@ -135,7 +139,11 @@ export function CoachPanel(props: {
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            void run("question", `/api/games/${game.id}/coach/messages`, { question, ply: ply || null });
+            void run("question", `/api/games/${game.id}/coach/messages`, {
+                question,
+                ply: ply || null,
+                tried: tried.trial && { ply: tried.trial.ply, moves: tried.trial.steps.map(({ uci }) => uci) },
+              });
           }}
         >
           <label>
@@ -144,14 +152,16 @@ export function CoachPanel(props: {
               rows={2} maxLength={2000} required value={question}
               onInput={(event) => setQuestion(event.currentTarget.value)}
             />
-            {viewed && (
+            {tried.trial ? (
+              <small class="muted">The coach also sees the line you are trying: {numbered(tried.trial)}</small>
+            ) : viewed && (
               <small class="muted">
                 The coach also sees the move open on the board: {Math.ceil(viewed.ply / 2)}
                 {viewed.color === "w" ? "." : "..."}{viewed.san}
               </small>
             )}
           </label>
-          <button class="primary" disabled={waiting}>{busy === "question" ? "Answering…" : "Ask"}</button>
+          <button class="primary" disabled={waiting || tried.busy}>{busy === "question" ? "Answering…" : "Ask"}</button>
         </form>
       )}
     </section>

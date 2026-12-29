@@ -32,19 +32,20 @@ const settingsSchema = z.object({
   coachLanguage: z.enum(["en", "pt-BR"]).optional(),
   guessFirst: z.boolean().optional(),
 });
+const uciSchema = z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/);
+const trySchema = z.object({
+  ply: z.number().int().min(0).max(2000),
+  moves: z.array(uciSchema).min(1).max(MAX_TRIED_MOVES),
+});
 const questionSchema = z.object({
   question: z.string().trim().min(1).max(2000),
   ply: z.number().int().min(1).max(2000).nullish(),
+  tried: trySchema.nullish(),
 });
-const uciSchema = z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/);
 const attemptSchema = z.object({
   gameId: z.string().max(64),
   ply: z.number().int().min(1).max(2000),
   uci: uciSchema,
-});
-const trySchema = z.object({
-  ply: z.number().int().min(0).max(2000),
-  moves: z.array(uciSchema).min(1).max(MAX_TRIED_MOVES),
 });
 const guessSchema = z.object({ plies: z.array(z.number().int().min(1).max(2000)) });
 const batchSchema = z.object({ limit: z.number().int().min(1).max(500) });
@@ -81,9 +82,9 @@ export class App {
     this.config = config;
     this.store = store;
     this.queue = new AnalysisQueue(store, config);
-    this.coach = new Coach(store, config);
-    this.trainer = new Trainer(store, config);
     this.explorer = new Explorer(store, config);
+    this.coach = new Coach(store, config, this.explorer);
+    this.trainer = new Trainer(store, config);
     this.importer = new Importer(
       store,
       options.client ?? new ChessComClient({ userAgent: config.userAgent }),
@@ -186,8 +187,8 @@ export class App {
       }],
       ["POST", new RegExp(`^/api/games/${id}/coach$`), ({ params }) => this.coach.createLesson(this.game(params[0] ?? ""))],
       ["POST", new RegExp(`^/api/games/${id}/coach/messages$`), ({ params, body }) => {
-        const { question, ply } = parseBody(questionSchema, body);
-        return this.coach.reply(this.game(params[0] ?? ""), question, ply ?? null);
+        const { question, ply, tried } = parseBody(questionSchema, body);
+        return this.coach.reply(this.game(params[0] ?? ""), question, ply ?? null, tried ?? null);
       }],
       ["POST", /^\/api\/analysis$/, ({ body }) => {
         const { limit } = parseBody(batchSchema, body);
