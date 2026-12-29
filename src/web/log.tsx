@@ -1,7 +1,7 @@
 import { DECISIVE_PHASES, MAIN_ERRORS, OUTCOME_LABEL } from "../shared/labels.js";
 import type { GameLog } from "../shared/types.js";
 import { useData } from "./api.js";
-import { formatClockShort, formatDate, formatNumber } from "./format.js";
+import { formatClockShort, formatDate, formatNumber, siteOf } from "./format.js";
 
 export function LogPage() {
   const { data: log, error } = useData<GameLog>("/api/log");
@@ -61,7 +61,7 @@ export function LogPage() {
                 <td class="num">{row.timeControl}</td>
                 <td class="num">{row.clockLeft === null ? "" : formatClockShort(row.clockLeft)}</td>
                 <td class="wide">{row.lesson ?? ""}</td>
-                <td>{row.url && <a href={row.url} target="_blank" rel="noreferrer">Chess.com</a>}</td>
+                <td>{row.url && <a href={row.url} target="_blank" rel="noreferrer">{siteOf(row.url)}</a>}</td>
               </tr>
             ))}
           </tbody>

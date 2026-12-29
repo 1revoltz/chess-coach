@@ -80,6 +80,16 @@ export function SettingsPage({ status, refresh }: { status: AppStatus; refresh: 
           <input value={form.username} onInput={(event) => setForm({ ...form, username: event.currentTarget.value })} />
         </label>
         <label>
+          Lichess username (optional)
+          <input
+            value={form.lichessUsername}
+            onInput={(event) => setForm({ ...form, lichessUsername: event.currentTarget.value })}
+          />
+          <small class="muted">
+            Games from both sites count together. The first import can take a while: Lichess sends at most 25 games per second.
+          </small>
+        </label>
+        <label>
           Stockfish depth (8 to 24)
           <input
             type="number" min={8} max={24} value={form.depth}

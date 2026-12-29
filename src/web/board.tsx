@@ -88,7 +88,10 @@ export function Board({ fen, orientation, lastMove = null, arrows = [], onMove }
       }
       return true;
     }, color);
-    return () => instance.disableMoveInput();
+    return () => {
+      // When the page closes, the board was already destroyed by the effect above.
+      if (board.current === instance) instance.disableMoveInput();
+    };
   }, [fen, canMove]);
 
   return <div class="board" ref={container} />;

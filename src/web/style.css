@@ -189,4 +189,7 @@ summary { cursor: pointer; }
 .guess { display: grid; gap: .6rem; }
 .guess h2, .guess p { margin: 0; }
 .guess .marked { border-color: var(--serious); }
+.pgn { margin-bottom: 1rem; }
+.pgn textarea { font-family: ui-monospace, monospace; font-size: .85rem; }
+.pgn ul { margin: .3rem 0 0; }
 form label.inline { display: block; }

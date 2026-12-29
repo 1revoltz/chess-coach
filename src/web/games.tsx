@@ -1,9 +1,12 @@
 import { useState } from "preact/hooks";
 import { OUTCOME_LABEL } from "../shared/labels.js";
-import type { AppStatus, GameSummary, Outcome } from "../shared/types.js";
+import type { AppStatus, GameSource, GameSummary, Outcome } from "../shared/types.js";
 import { api, messageOf, useData } from "./api.js";
+import { PgnImport } from "./pgn.js";
 import { Reviews } from "./reviews.js";
 import { formatDate, formatTimeClass, plural } from "./format.js";
+
+const SOURCE_LABEL: Partial<Record<GameSource, string>> = { lichess: "Lichess", pgn: "PGN" };
 
 function Welcome({ refresh }: { refresh: () => Promise<void> }) {
   const [username, setUsername] = useState("");
@@ -35,13 +38,16 @@ function Welcome({ refresh }: { refresh: () => Promise<void> }) {
 }
 
 export function GamesPage({ status, refresh }: { status: AppStatus; refresh: () => Promise<void> }) {
+  // Games from a PGN do not show in the status.
+  const [pasted, setPasted] = useState(0);
   // Reload when an import adds games or an analysis finishes.
   const version = [
-    status.import.newGames, status.import.running, status.analysis.current?.gameId, status.usingSamples,
+    status.import.newGames, status.import.running, status.analysis.current?.gameId, status.usingSamples, pasted,
   ].join();
   const { data: games, error } = useData<GameSummary[]>("/api/games", version);
   const [outcome, setOutcome] = useState<Outcome | "all">("all");
   const [timeClass, setTimeClass] = useState("all");
+  const [pasting, setPasting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   if (!status.settings.username && !status.usingSamples) return <Welcome refresh={refresh} />;
@@ -67,6 +73,7 @@ export function GamesPage({ status, refresh }: { status: AppStatus; refresh: () 
         <button class="primary" disabled={status.import.running} onClick={() => run("/api/import")}>
           {status.import.running ? "Importing…" : "Get new games"}
         </button>
+        <button aria-expanded={pasting} onClick={() => setPasting(!pasting)}>Import PGN</button>
         {pending > 0 && (
           <button onClick={() => run("/api/analysis", { limit: 10 })}>
             Analyze {Math.min(10, pending)} more
@@ -74,6 +81,15 @@ export function GamesPage({ status, refresh }: { status: AppStatus; refresh: () 
         )}
       </div>
       {actionError && <p class="notice error" role="alert">{actionError}</p>}
+      {pasting && (
+        <PgnImport
+          onClose={() => setPasting(false)}
+          onDone={() => {
+            setPasted((count) => count + 1);
+            return refresh();
+          }}
+        />
+      )}
       <Reviews status={status} brief />
       <div class="filters">
         <label>
@@ -118,7 +134,10 @@ export function GamesPage({ status, refresh }: { status: AppStatus; refresh: () 
                       <span class="muted">{rating ?? ""} · you played {white ? "White" : "Black"}</span>
                     </td>
                     <td>{game.opening ?? "—"}</td>
-                    <td>{formatTimeClass(game.timeClass)}</td>
+                    <td>
+                      {formatTimeClass(game.timeClass)}
+                      {SOURCE_LABEL[game.source] && <span class="muted"> · {SOURCE_LABEL[game.source]}</span>}
+                    </td>
                     {game.analysis ? (
                       <>
                         <td class="num">{game.analysis.myAcpl}</td>

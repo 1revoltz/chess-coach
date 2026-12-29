@@ -53,7 +53,9 @@ const guess = z.object({ createdAt: z.number().int(), plies: z.array(z.number().
 const game = z.object({
   id: z.string().regex(/^[\w-]{1,64}$/),
   username: z.string().regex(/^[a-z0-9_-]{2,50}$/),
-  url: z.string().startsWith("https://www.chess.com/").nullable(),
+  // Missing in backups made when every game came from Chess.com.
+  source: z.enum(["chesscom", "lichess", "pgn"]).default("chesscom"),
+  url: z.string().regex(/^https:\/\/(?:www\.chess\.com|lichess\.org)\//).nullable(),
   pgn: z.string(), white: z.string(), black: z.string(),
   whiteRating: z.number().int().nullable(), blackRating: z.number().int().nullable(),
   result: z.enum(["1-0", "0-1", "1/2-1/2"]), myColor: color, outcome: z.enum(["win", "loss", "draw"]),
@@ -93,9 +95,9 @@ export function exportBackup(store: Store): z.input<typeof backup> {
     username,
     reviews: store.reviews(username),
     games: store.games(username).map((entry) => {
-      const { source: _source, ...rest } = entry.game;
+      const { source, ...rest } = entry.game;
       return {
-        game: rest,
+        game: { ...rest, source: source === "sample" ? "chesscom" : source },
         analysis: entry.analysis,
         lesson: store.lesson(entry.game.id)?.lesson ?? null,
         guess: store.guess(entry.game.id),
@@ -137,7 +139,9 @@ export function importBackup(store: Store, input: unknown): {
     const trained = new Set(store.trainingRows().map((row) => `${row.gameId}/${row.ply}`));
     for (const entry of parsed.data.games) {
       const { id } = entry.game;
-      if (store.addGame({ ...entry.game, source: "chesscom" } satisfies StoredGame)) counts.games++;
+      if (store.addGame(entry.game satisfies StoredGame)) counts.games++;
+      // Already here under another id: the same game from a PGN and from the site.
+      if (!store.game(id)) continue;
       if (entry.analysis && !store.analysis(id)) {
         store.saveAnalysis(id, entry.analysis);
         counts.analyses++;

@@ -12,21 +12,25 @@ import { Explorer, MAX_TRIED_MOVES } from "./explore.js";
 import { annotatedPgn } from "./export.js";
 import { assertLocalRequest, Download, readJsonBody, sendDownload, sendFile, sendJson } from "./http.js";
 import { Importer } from "./importer.js";
+import { LichessClient } from "./lichess.js";
 import { buildLog, isoDate, logToCsv } from "./log.js";
 import { computePatterns } from "./patterns.js";
 import { parseGame } from "./pgn.js";
+import { importPgn } from "./pgn-import.js";
 import { AnalysisQueue } from "./queue.js";
 import { ratingSeries } from "./ratings.js";
 import { Trainer } from "./training.js";
 import { usageThisMonth } from "./usage.js";
 
 const SMALL_BODY = 64 * 1024;
+const PGN_BODY = 5 * 1024 * 1024;
 const BACKUP_BODY = 200 * 1024 * 1024;
 /** Games analyzed automatically after an import; the rest waits for a click. */
 const AUTO_ANALYZE = 10;
 
 const settingsSchema = z.object({
   username: z.string().trim().regex(USERNAME_PATTERN).optional(),
+  lichessUsername: z.string().trim().regex(/^(?:[A-Za-z0-9_-]{2,30})?$/).optional(),
   depth: z.number().int().min(8).max(24).optional(),
   coachModel: z.string().trim().regex(/^[A-Za-z0-9][\w.[\]-]{0,79}$/).optional(),
   coachLanguage: z.enum(["en", "pt-BR"]).optional(),
@@ -48,12 +52,14 @@ const attemptSchema = z.object({
   uci: uciSchema,
 });
 const guessSchema = z.object({ plies: z.array(z.number().int().min(1).max(2000)) });
+const pgnSchema = z.object({ pgn: z.string().min(1), as: z.enum(["name", "w", "b"]), name: z.string().max(100).optional() });
 const batchSchema = z.object({ limit: z.number().int().min(1).max(500) });
 
 export interface AppOptions {
   config: Config;
   store: Store;
   client?: ChessComClient;
+  lichess?: LichessClient;
   /** Serves the interface in development instead of `dist/web`. */
   webHandler?: (request: IncomingMessage, response: ServerResponse) => void;
 }
@@ -88,7 +94,12 @@ export class App {
     this.importer = new Importer(
       store,
       options.client ?? new ChessComClient({ userAgent: config.userAgent }),
-      (username) => this.queue.add(store.unanalyzed(username, AUTO_ANALYZE)),
+      // The contact in the other User-Agent was given for Chess.com only.
+      options.lichess ?? new LichessClient({ userAgent: "chess-coach/0.1 (personal local app)" }),
+      // Only what just arrived: older games wait for a click.
+      (gameIds) => {
+        if (gameIds.length > 0) this.queue.add(gameIds.slice(0, AUTO_ANALYZE));
+      },
     );
     this.routes = this.buildRoutes();
     this.server = createServer((request, response) => {
@@ -167,6 +178,11 @@ export class App {
         void this.importer.run();
         return this.status();
       }],
+      ["POST", /^\/api\/pgn$/, ({ body }) => {
+        const { result, added } = importPgn(this.store, parseBody(pgnSchema, body));
+        if (added.length > 0) this.queue.add(added.slice(0, AUTO_ANALYZE));
+        return result;
+      }, PGN_BODY],
       ["GET", /^\/api\/games$/, () => this.games()],
       ["GET", new RegExp(`^/api/games/${id}$`), ({ params }) => this.detail(params[0] ?? "")],
       ["POST", new RegExp(`^/api/games/${id}/analyze$`), ({ params }) => {
@@ -181,6 +197,7 @@ export class App {
       }],
       ["POST", new RegExp(`^/api/games/${id}/guess$`), ({ params, body }) =>
         this.guess(this.game(params[0] ?? ""), parseBody(guessSchema, body).plies)],
+      ["POST", new RegExp(`^/api/games/${id}/remove$`), ({ params }) => this.remove(this.game(params[0] ?? ""))],
       ["POST", new RegExp(`^/api/games/${id}/try$`), ({ params, body }) => {
         const { ply, moves } = parseBody(trySchema, body);
         return this.explorer.tryMoves(this.game(params[0] ?? ""), ply, moves);
@@ -222,6 +239,13 @@ export class App {
     const game = this.store.game(id);
     if (!game) throw new AppError("not_found", "Game not found.", 404);
     return game;
+  }
+
+  /** Only games from a PGN: the others would come back with the next import. */
+  private remove(game: StoredGame) {
+    if (game.source !== "pgn") throw new AppError("invalid", "Only games imported from a PGN can be removed.", 400);
+    if (this.coach.isBusy(game.id)) throw new AppError("busy", "The coach is answering about this game. Wait for it to finish.", 409);
+    this.store.deleteGame(game.id);
   }
 
   private guess(game: StoredGame, input: number[]) {

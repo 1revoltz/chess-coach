@@ -3,14 +3,14 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { Color } from "../shared/score.js";
 import type {
-  Analysis, CoachMessage, GameResult, GameSummary, Guess, Lesson, Outcome, Review, Settings,
+  Analysis, CoachMessage, GameResult, GameSource, GameSummary, Guess, Lesson, Outcome, Review, Settings,
   UsageKind, UsageTotal,
 } from "../shared/types.js";
 
 export interface StoredGame {
   id: string;
-  source: "chesscom" | "sample";
-  /** Lowercase Chess.com username the game was imported for. */
+  source: GameSource;
+  /** Lowercase Chess.com username of the owner, for games from any site. */
   username: string;
   url: string | null;
   pgn: string;
@@ -88,6 +88,11 @@ const MIGRATIONS = [
      id INTEGER PRIMARY KEY, created_at INTEGER NOT NULL, kind TEXT NOT NULL, game_id TEXT,
      input INTEGER NOT NULL, output INTEGER NOT NULL
    ) STRICT;`,
+  // `since` is when the newest game already read was created, in milliseconds.
+  `CREATE TABLE lichess_sync (
+     username TEXT NOT NULL, account TEXT NOT NULL, since INTEGER NOT NULL, PRIMARY KEY (username, account)
+   ) STRICT;
+   CREATE INDEX games_by_url ON games (username, url);`,
 ];
 
 type Row = Record<string, string | number | null>;
@@ -158,6 +163,7 @@ export class Store {
     const saved = Object.fromEntries(rows.map((row) => [row.key, row.value]));
     return {
       username: saved.username ?? "",
+      lichessUsername: saved.lichessUsername ?? "",
       depth: Number(saved.depth ?? 16),
       coachModel: saved.coachModel ?? "sonnet",
       coachLanguage: saved.coachLanguage === "pt-BR" ? "pt-BR" : "en",
@@ -192,10 +198,31 @@ export class Store {
       .run(username, month, cache.etag, cache.complete ? 1 : 0);
   }
 
+  // Lichess
+
+  lichessSince(username: string, account: string): number {
+    const row = this.db
+      .prepare("SELECT since FROM lichess_sync WHERE username = ? AND account = ?")
+      .get(username, account) as { since: number } | undefined;
+    return row?.since ?? 0;
+  }
+
+  saveLichessSince(username: string, account: string, since: number) {
+    this.db
+      .prepare(
+        `INSERT INTO lichess_sync (username, account, since) VALUES (?, ?, ?)
+         ON CONFLICT (username, account) DO UPDATE SET since = max(since, excluded.since)`,
+      )
+      .run(username, account, since);
+  }
+
   // Games
 
-  /** Returns true when the game is new. */
+  /** Returns true when the game is new. The same address is the same game, even if it came from a PGN before. */
   addGame(game: StoredGame): boolean {
+    if (game.url && this.db.prepare("SELECT 1 FROM games WHERE username = ? AND url = ?").get(game.username, game.url)) {
+      return false;
+    }
     const result = this.db
       .prepare(
         `INSERT INTO games (id, source, username, url, pgn, white, black, white_rating, black_rating, result,
@@ -250,6 +277,11 @@ export class Store {
       )
       .all(username, limit) as { id: string }[];
     return rows.map((row) => row.id);
+  }
+
+  /** Also removes its analysis, lesson, conversation, guesses and training. */
+  deleteGame(id: string) {
+    this.db.prepare("DELETE FROM games WHERE id = ?").run(id);
   }
 
   deleteSamples() {

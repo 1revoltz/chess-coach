@@ -4,6 +4,7 @@ import path from "node:path";
 import { App } from "../src/server/app.js";
 import { ChessComClient } from "../src/server/chesscom.js";
 import { type Config, loadConfig, ROOT, toCommand } from "../src/server/config.js";
+import { LichessClient } from "../src/server/lichess.js";
 import { Store } from "../src/server/db.js";
 
 export const FAKE_ENGINE = path.join(ROOT, "tests", "fixtures", "fake-engine.mjs");
@@ -77,6 +78,9 @@ export function testClient(respond: Parameters<typeof fakeFetch>[0]) {
   return { client, calls: fake.calls, sleeps };
 }
 
+/** Fails if anything asks Lichess. */
+export const noLichess = new LichessClient({ userAgent: "test-agent", fetch: () => Promise.reject(new Error("offline")) });
+
 export function testConfig(dataDir: string, overrides: Partial<Config> = {}): Config {
   return { ...loadConfig({}), port: 0, dataDir, resolveEngine: () => toCommand(FAKE_ENGINE), ...overrides };
 }
@@ -88,7 +92,7 @@ export async function startApp(
   const temp = tempDir();
   const store = new Store(path.join(temp.dir, "test.sqlite"));
   const config = testConfig(temp.dir, overrides);
-  const app = new App({ config, store, client: testClient(respond).client });
+  const app = new App({ config, store, client: testClient(respond).client, lichess: noLichess });
   const port = await app.listen();
   const base = `http://127.0.0.1:${port}`;
   const request = async (method: string, url: string, body?: unknown) => {

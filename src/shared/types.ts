@@ -5,9 +5,12 @@ export type Phase = "opening" | "middlegame" | "endgame";
 export type Outcome = "win" | "loss" | "draw";
 export type GameResult = "1-0" | "0-1" | "1/2-1/2";
 
+/** Where a game came from. */
+export type GameSource = "chesscom" | "lichess" | "pgn" | "sample";
+
 export interface GameSummary {
   id: string;
-  source: "chesscom" | "sample";
+  source: GameSource;
   url: string | null;
   white: string;
   black: string;
@@ -128,12 +131,22 @@ export interface GameDetail {
 
 export interface ImportStatus {
   running: boolean;
+  site: "Chess.com" | "Lichess";
   monthsDone: number;
   monthsTotal: number;
   newGames: number;
   skipped: number;
   message: string | null;
   error: string | null;
+}
+
+export interface PgnImportResult {
+  added: number;
+  duplicates: number;
+  /** Position in the text, from 1, and why it was left out. */
+  rejected: { game: number; reason: string }[];
+  /** Games where neither side is the player. Only the first ones are listed. */
+  notFound: { count: number; games: { white: string; black: string }[] };
 }
 
 export interface AnalysisStatus {
@@ -144,6 +157,8 @@ export interface AnalysisStatus {
 
 export interface Settings {
   username: string;
+  /** Empty when the player has no games on Lichess. */
+  lichessUsername: string;
   depth: number;
   coachModel: string;
   coachLanguage: keyof typeof COACH_LANGUAGES;
@@ -194,8 +209,9 @@ export interface Patterns {
   } | null;
 }
 
-/** The player's rating after each game of one time class, oldest first. */
+/** The player's rating after each game of one time class on one site, oldest first. */
 export interface RatingSeries {
+  source: GameSource;
   timeClass: string;
   points: { gameId: string; endTime: number; opponent: string; outcome: Outcome; rating: number }[];
 }

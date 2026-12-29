@@ -30,12 +30,14 @@ function Activity(props: { status: AppStatus; refresh: () => Promise<void>; home
     <div class="activity" aria-live="polite">
       {status.usingSamples && (
         <p class="notice warning">
-          <b>Sample games.</b> They are not yours. They disappear once the Chess.com import works.
+          <b>Sample games.</b> They are not yours. They disappear once your own games are imported.
         </p>
       )}
       {imported.running && (
         <p class="notice">
-          Importing from Chess.com: month {imported.monthsDone} of {imported.monthsTotal || "?"}, {imported.newGames} new.
+          Importing from {imported.site}:{" "}
+          {imported.site === "Chess.com" && `month ${imported.monthsDone} of ${imported.monthsTotal || "?"}, `}
+          {imported.newGames} new.
         </p>
       )}
       {home && !imported.running && imported.error && <p class="notice error">{imported.error} {imported.message}</p>}

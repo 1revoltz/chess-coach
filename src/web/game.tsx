@@ -8,7 +8,7 @@ import { CoachPanel } from "./coach.js";
 import { TrialCard, useTrial } from "./explore.js";
 import { GuessCard, GuessReport } from "./guess.js";
 import { EvalChart, TimeChart } from "./charts.js";
-import { formatClockShort, formatDate, formatSeconds, formatTimeClass } from "./format.js";
+import { formatClockShort, formatDate, formatSeconds, formatTimeClass, siteOf } from "./format.js";
 
 function EvalBar({ score, orientation }: { score: Score; orientation: Color }) {
   const white = 50 + 50 * winningChances(score, "w");
@@ -209,6 +209,14 @@ export function GamePage(props: { id: string; status: AppStatus; refresh: () => 
     api("POST", `/api/games/${id}/analyze`).then(refresh, (failure: unknown) => setActionError(messageOf(failure)));
   };
 
+  const remove = () => {
+    if (!confirm("Remove this game, with its analysis, lesson and training? It leaves your statistics too.")) return;
+    setActionError(null);
+    api("POST", `/api/games/${id}/remove`).then(
+      () => (location.hash = "#/"), (failure: unknown) => setActionError(messageOf(failure)),
+    );
+  };
+
   // Beside the board until there is a lesson; then the coach needs the space.
   const guessReport = <GuessReport detail={detail} onSelect={(target) => select(target, true)} />;
 
@@ -221,7 +229,8 @@ export function GamePage(props: { id: string; status: AppStatus; refresh: () => 
         <span class="muted">
           {[formatDate(game.endTime), formatTimeClass(game.timeClass), game.opening].filter(Boolean).join(" · ")}
         </span>
-        {game.url && <a href={game.url} target="_blank" rel="noreferrer">View on Chess.com</a>}
+        {game.url && <a href={game.url} target="_blank" rel="noreferrer">View on {siteOf(game.url)}</a>}
+        {game.source === "pgn" && <button onClick={remove}>Remove game</button>}
         {analysis && <CopyButton gameId={id} />}
       </div>
       <div class="review">

@@ -86,12 +86,27 @@ describe("coach usage", () => {
   });
 });
 
+it("adds the Lichess table to a database from the previous version, keeping its games", () => {
+  const { dir, remove } = tempDir();
+  const file = path.join(dir, "old.sqlite");
+  let store = new Store(file);
+  const own = game({ id: "kept" });
+  store.addGame(own);
+  store.db.exec("DROP TABLE lichess_sync; DROP INDEX games_by_url; PRAGMA user_version = 4;");
+  store.close();
+  store = new Store(file);
+  expect(store.game("kept")).toEqual(own);
+  expect(store.lichessSince("me_player", "me_li")).toBe(0);
+  store.close();
+  remove();
+});
+
 it("adds the usage table to a database from the previous version, keeping its data", () => {
   const temp = tempDir();
   const file = path.join(temp.dir, "old.sqlite");
   let store = new Store(file);
   store.saveSettings({ username: "me_player" });
-  store.db.exec("DROP TABLE coach_usage; PRAGMA user_version = 3;");
+  store.db.exec("DROP TABLE coach_usage; DROP TABLE lichess_sync; DROP INDEX games_by_url; PRAGMA user_version = 3;");
   store.close();
   store = new Store(file);
   expect(store.settings().username).toBe("me_player");

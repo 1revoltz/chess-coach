@@ -30,7 +30,8 @@ Choices made while building without someone to ask. Newest stage last.
   a little from lichess.org because engine version and depth differ.
 - A move equal to the engine's choice is never marked as an error.
 - Default depth 16, at most 8 s per position. A 74-move game took about 18 s with 2 threads.
-- The 10 newest games are analyzed after an import; the rest on demand. The queue is in memory: closing
+- The 10 newest games that an import added are analyzed after it; the rest on demand. An import without new games
+  analyzes nothing. The queue is in memory: closing
   the app drops what is waiting, not what is done.
 - Phases: opening = first 10 moves; endgame = at most 6 pieces besides kings and pawns.
 - Time per move is not computed for daily games.
@@ -159,3 +160,19 @@ Choices made while building without someone to ask. Newest stage last.
 
 - The skill has no record of past games: the app keeps it. It is generic, and takes the level and the language
   from the player.
+
+## Lichess and PGN
+
+- Games of every site belong to the Chess.com username, which stays required. All of them count together in the
+  statistics, reviews and training, because the errors are the player's own. Ratings are separate scales, so the chart
+  has one series per site, and none for PGN games.
+- Lichess games come oldest first and are saved in batches, so an interrupted download continues from where it
+  stopped. Each import goes back 30 days, because Lichess filters by when a game started and correspondence games end later.
+- The download is never retried by itself: after a 429, Lichess asks to wait.
+- `CHESSCOM_CONTACT` is not sent to Lichess: it was given for Chess.com.
+- A PGN game needs a result, because statistics depend on it. A missing date becomes the import date, and a missing
+  time control becomes "Other".
+- The address of a game identifies it across sources, so a PGN downloaded from a site and the same game imported from it
+  are not counted twice. Without an address, the id is a hash of players, date and moves.
+- Only PGN games can be removed: the others would come back with the next import. It is how a wrong side is corrected.
+- The opening of a PGN is free text by someone else. It is shown, but never sent to the coach.
