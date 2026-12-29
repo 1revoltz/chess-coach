@@ -11,15 +11,18 @@ import type { Config } from "../config.js";
 import { SAMPLE_USER, type Store, type StoredGame } from "../db.js";
 import { AppError } from "../errors.js";
 import { computePatterns } from "../patterns.js";
+import type { Explorer } from "../explore.js";
 import { type ParsedGame, parseGame } from "../pgn.js";
 import { type ClaudeReply, runClaude } from "./claude.js";
-import { buildContext, momentFacts } from "./facts.js";
+import { buildContext, lineLabel, momentFacts, triedFacts } from "./facts.js";
 import {
   buildObservations, buildReviewContext, parseReview, REVIEW_EVERY, type ReviewedGame, reviewJsonSchema,
 } from "./review.js";
 import { findUnverifiedMoves } from "./san.js";
 
 const MAX_MOMENTS = 3;
+/** Moves of a tried line that are sent with evaluations: the last ones. */
+const MAX_TRIED_FACTS = 12;
 /** The coach's answer when the player made no relevant error; stored as null. */
 const NO_ERROR = "none";
 /** Not a possible game id, so it can share the set of busy games. */
@@ -107,6 +110,7 @@ export class Coach {
   constructor(
     private readonly store: Store,
     private readonly config: Config,
+    private readonly explorer: Explorer,
   ) {}
 
   isBusy(gameId: string) {
@@ -128,18 +132,24 @@ export class Coach {
     });
   }
 
-  /** Continues the conversation about a lesson. `ply` is the move on the board, if any. */
-  reply(game: StoredGame, question: string, ply: number | null): Promise<CoachMessage> {
+  /** Continues the conversation about a lesson. `ply` is the move on the board, if any; `tried`, a line played from there. */
+  reply(game: StoredGame, question: string, ply: number | null, tried: { ply: number; moves: string[] } | null = null): Promise<CoachMessage> {
     return this.exclusive(game.id, async () => {
       const stored = this.store.lesson(game.id);
       if (!stored) throw new AppError("no_lesson", "Ask the coach for a lesson before asking questions.", 409);
       const { parsed, analysis } = this.load(game);
       const askedAt = Date.now();
-      const facts = ply ? momentFacts(parsed.moves, analysis, ply, game.myColor) : null;
+      // The browser only sends the moves: the facts always come from the server.
+      const line = tried && await this.explorer.evaluateLine(game, tried.ply, tried.moves, MAX_TRIED_FACTS);
+      const facts = ply && !line ? momentFacts(parsed.moves, analysis, ply, game.myColor) : null;
       const prompt = [
         `Answer the player's question in plain text, without markdown, in at most 150 words. ${this.language()}`,
         "If the answer needs a move or line that is not in the data, say that it was not analyzed.",
         facts ? `Position the player is looking at on the board:\n${wrapData("current_position", facts)}` : "",
+        line
+          ? "The player is trying the line below on the board. It was not played in the game. The question is probably " +
+            `about it:\n${wrapData("tried_line", triedFacts(line, game.myColor))}`
+          : "",
         wrapData("player_question", question),
       ].filter(Boolean).join("\n\n");
 
@@ -152,7 +162,9 @@ export class Coach {
         // The session lives in Claude Code's own files; rebuild it when they are gone.
         const history = {
           lesson: stored.lesson,
-          conversation: this.store.messages(game.id).map(({ role, text }) => ({ role, text })),
+          conversation: this.store.messages(game.id).map(({ role, text, tried: about }) => ({
+            role, text, ...(about && { about_tried_line: about.label }),
+          })),
         };
         reply = await this.ask("question", game.id, {
           prompt: [
@@ -165,12 +177,21 @@ export class Coach {
 
       const text = reply.text.trim();
       if (!text) throw new AppError("coach_failed", "The coach sent an empty answer. Try again.", 502);
+      const about = line && {
+        label: lineLabel(line),
+        known: [...new Set(line.steps.flatMap(({ move, evaluated }) =>
+          [move.san, ...(evaluated?.before.line ?? []), ...(evaluated?.after.line ?? [])]))],
+      };
+      // A later answer may still talk about a line tried before.
+      const known = [...this.store.messages(game.id).flatMap((entry) => entry.tried?.known ?? []), ...(about?.known ?? [])];
       const message: CoachMessage = {
         role: "coach", text, createdAt: Date.now(),
-        unverifiedMoves: findUnverifiedMoves(text, parsed.moves, analysis),
+        unverifiedMoves: findUnverifiedMoves(text, parsed.moves, analysis, known),
       };
       this.store.transaction(() => {
-        this.store.addMessage(game.id, { role: "user", text: question, createdAt: askedAt, unverifiedMoves: [] });
+        this.store.addMessage(game.id, {
+          role: "user", text: question, createdAt: askedAt, unverifiedMoves: [], ...(about && { tried: about }),
+        });
         this.store.addMessage(game.id, message);
         if (reply.sessionId) this.store.setSession(game.id, reply.sessionId);
       });

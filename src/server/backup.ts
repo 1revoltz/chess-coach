@@ -39,6 +39,7 @@ const lesson = z.object({
 });
 const message = z.object({
   role: z.enum(["user", "coach"]), text: z.string(), createdAt: z.number(), unverifiedMoves: z.array(z.string()),
+  tried: z.object({ label: z.string(), known: z.array(z.string()) }).optional(),
 });
 const review = z.object({
   createdAt: z.number().int(), model: z.string(), simulated: z.boolean(), gameIds: z.array(z.string()),

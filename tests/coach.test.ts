@@ -285,6 +285,46 @@ describe("coach API", () => {
     expect(calls()).toHaveLength(2);
   });
 
+  it("explains a line tried on the board, with facts computed by the server", async () => {
+    await server.request("POST", "/api/games/mate/coach");
+    const ask = (question: string, extra: object = {}) =>
+      server.request("POST", "/api/games/mate/coach/messages", { question, ply: 6, ...extra });
+    // 3...a5 leaves f7 to the queen.
+    const { status, body } = await ask("Why not?", { tried: { ply: 5, moves: ["a7a5", "h5f7"] } });
+    expect(status).toBe(200);
+    expect(body.unverifiedMoves).toEqual([]);
+
+    const prompt = calls().at(-1)?.prompt ?? "";
+    expect(prompt).not.toContain("current_position");
+    const facts = JSON.parse(prompt.match(/<tried_line>\n(.*)\n<\/tried_line>/)?.[1] ?? "null");
+    expect(facts).toMatchObject({
+      line: "3...a5 4.Qxf7#",
+      moves: [
+        { move: "a5", played_by: "you", evaluation_before: "+0.4" },
+        { move: "Qxf7#", played_by: "opponent", judgment: "no relevant error", evaluation_after: "you were checkmated" },
+      ],
+    });
+    expect(facts.attacked_pieces_at_end.join()).toContain("king e8 (you): attacked by queen f7");
+    expect(server.store.messages("mate")[0]?.tried?.label).toBe("3...a5 4.Qxf7#");
+
+    // Later answers may mention the tried moves, and nothing else that is not in the data.
+    process.env.FAKE_CLAUDE_MODE = "echo";
+    expect((await ask("Was 3...a5 or Rh3 better?")).body.unverifiedMoves).toEqual(["Rh3"]);
+    // A new session is told what each earlier question was about.
+    process.env.FAKE_CLAUDE_MODE = "lost";
+    await ask("And now?");
+    expect(calls().at(-1)?.prompt).toContain('"about_tried_line":"3...a5 4.Qxf7#"');
+  });
+
+  it("does not call Claude for a line that is not legal", async () => {
+    await server.request("POST", "/api/games/mate/coach");
+    const tried = { ply: 5, moves: ["a7a2"] };
+    const { body } = await server.request("POST", "/api/games/mate/coach/messages", { question: "Why?", tried });
+    expect(body.error.code).toBe("illegal_move");
+    expect(calls()).toHaveLength(1);
+    expect(server.store.messages("mate")).toEqual([]);
+  });
+
   it("drops invented moments and warns about invented moves", async () => {
     process.env.FAKE_CLAUDE_MODE = "invented";
     const { body } = await server.request("POST", "/api/games/mate/coach");

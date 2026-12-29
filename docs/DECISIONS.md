@@ -135,7 +135,10 @@ Choices made while building without someone to ask. Newest stage last.
 ## Try moves
 
 - Tried moves use the depth of the saved analysis and the same thresholds, so the judgments can be compared.
-- They are not saved and the coach does not see them. Positions of the game reuse the saved analysis.
+- They are not saved. Positions of the game reuse the saved analysis.
+- A question to the coach carries the line on the board. The browser sends only the moves and the server computes the
+  facts again, so the coach never explains something Stockfish did not check. Only the last 12 moves have evaluations.
+- The question keeps the line and its known moves, so later answers about it are not flagged as invented.
 - Hidden, like the rest of the analysis, until the player marks their errors or skips.
 
 ## Rating

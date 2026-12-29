@@ -298,6 +298,7 @@ export function GamePage(props: { id: string; status: AppStatus; refresh: () => 
               detail={detail}
               status={status}
               ply={ply}
+              tried={tried}
               reload={reload}
               onSelect={(target) => {
                 select(target, true);

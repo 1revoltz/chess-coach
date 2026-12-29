@@ -103,6 +103,8 @@ export interface CoachMessage {
   text: string;
   createdAt: number;
   unverifiedMoves: string[];
+  /** The line on the board when the player asked. `known`: its moves and the engine's, all of them real. */
+  tried?: { label: string; known: string[] } | undefined;
 }
 
 /** Moves the player marked as errors before seeing the analysis. Empty when they skipped. */
